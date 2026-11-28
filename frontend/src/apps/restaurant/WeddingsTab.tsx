@@ -662,16 +662,25 @@ export const WeddingsTab: React.FC<WeddingsTabProps> = ({ currentRestaurant, cur
 
     setIsSaving(true);
     try {
+      const effDays = Math.max(1, Number(formServiceDays) || 1);
+      let computedEndDate = formEndDate || formEventDate;
+      if (effDays > 1 && formEventDate) {
+        const d = new Date(`${formEventDate}T00:00:00`);
+        if (!isNaN(d.getTime())) {
+          d.setDate(d.getDate() + effDays - 1);
+          computedEndDate = d.toISOString().split('T')[0];
+        }
+      }
       const payload: any = {
         title: formTitle.trim(),
         coupleNames: formCoupleNames.trim(),
         eventType: formEventType,
         eventDate: formEventDate,
-        endDate: formIsMultiDay && formEndDate ? formEndDate : formEventDate,
+        endDate: computedEndDate,
         startTime: formStartTime || '18:00',
         endTime: formEndTime || '23:30',
         timezone: formTimezone || 'Asia/Kolkata',
-        serviceDays: formIsMultiDay ? formServiceDays : 1,
+        serviceDays: effDays,
         autoActivate: formAutoActivate,
         venueName: formVenueName.trim(),
         welcomeMessage: formWelcomeMessage.trim(),
@@ -2387,13 +2396,66 @@ export const WeddingsTab: React.FC<WeddingsTabProps> = ({ currentRestaurant, cur
           {/* STEP 1: EVENT DETAILS */}
           {wizardStep === 1 && (
             <div className="space-y-4">
+              {/* Two Clear Event Mode Options: Wedding vs Professional Event */}
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  Select Experience Mode <span className="text-rose-400">*</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setFormEventType('WEDDING')}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      formEventType === 'WEDDING' || formEventType === 'RECEPTION' || formEventType === 'SANGEET' || formEventType === 'MEHENDI'
+                        ? 'bg-amber-500/15 border-amber-500/50 text-white'
+                        : 'bg-[#0d1017] border-[#232b3b] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold">💍 Wedding</span>
+                      {(formEventType === 'WEDDING' || formEventType === 'RECEPTION' || formEventType === 'SANGEET' || formEventType === 'MEHENDI') && (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Selected</span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Festive wedding celebration theme for the guest ordering dashboard.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFormEventType('EVENT')}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      formEventType !== 'WEDDING' && formEventType !== 'RECEPTION' && formEventType !== 'SANGEET' && formEventType !== 'MEHENDI'
+                        ? 'bg-indigo-500/15 border-indigo-500/50 text-white'
+                        : 'bg-[#0d1017] border-[#232b3b] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold">💼 Professional Event</span>
+                      {formEventType !== 'WEDDING' && formEventType !== 'RECEPTION' && formEventType !== 'SANGEET' && formEventType !== 'MEHENDI' && (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Selected</span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Sleek corporate & executive theme for conferences, galas & summits.
+                    </p>
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Event Title <span className="text-rose-400">*</span>
+                  {formEventType === 'WEDDING' ? 'Wedding Name (Shown on Top)' : 'Event Name (Shown on Top)'}{' '}
+                  <span className="text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Aria & Julian's Wedding Banquet, or Tech Gala 2026"
+                  placeholder={
+                    formEventType === 'WEDDING'
+                      ? "e.g. Aarav & Priya's Wedding"
+                      : 'e.g. Annual Tech Summit 2026'
+                  }
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
                   className="w-full bg-[#0d1017] border border-[#232b3b] rounded-lg px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-500"
@@ -2402,31 +2464,37 @@ export const WeddingsTab: React.FC<WeddingsTabProps> = ({ currentRestaurant, cur
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Event Type</label>
-                  <select
-                    value={formEventType}
-                    onChange={(e) => setFormEventType(e.target.value)}
-                    className="w-full bg-[#0d1017] border border-[#232b3b] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
-                  >
-                    {Object.entries(EVENT_TYPES).map(([code, meta]) => (
-                      <option key={code} value={code}>
-                        {meta.icon} {meta.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">
-                    {EVENT_TYPES[formEventType]?.honoreeLabel || 'Host / Honoree Names'}
+                    {formEventType === 'WEDDING' ? 'Couple / Family Names (Optional)' : 'Host / Organization (Optional)'}
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Aria Montgomery & Julian Vance"
+                    placeholder={formEventType === 'WEDDING' ? 'e.g. Aarav & Priya' : 'e.g. Acme Corp Hospitality'}
                     value={formCoupleNames}
                     onChange={(e) => setFormCoupleNames(e.target.value)}
                     className="w-full bg-[#0d1017] border border-[#232b3b] rounded-lg px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-500"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    Service Duration (Number of Days) <span className="text-rose-400">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={30}
+                    value={formServiceDays}
+                    onChange={(e) => {
+                      const days = Math.max(1, Math.min(30, Number(e.target.value) || 1));
+                      setFormServiceDays(days);
+                      setFormIsMultiDay(days > 1);
+                    }}
+                    className="w-full bg-[#0d1017] border border-[#232b3b] rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500"
+                  />
+                  <p className="text-[10px] text-amber-300/80 mt-1">
+                    Event & guest QR links automatically vanish after {formServiceDays} {formServiceDays === 1 ? 'day' : 'days'}.
+                  </p>
                 </div>
               </div>
 

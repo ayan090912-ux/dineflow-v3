@@ -639,15 +639,20 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-serif font-bold text-sm tracking-wide text-white">
-                Dinely · Wedding & Events
+              <span className="font-serif font-bold text-sm tracking-wide text-white truncate max-w-[220px] sm:max-w-sm">
+                {currentEvent?.title || currentEvent?.coupleNames || 'Dinely · Wedding & Events'}
               </span>
               <Badge variant="brand" className="text-[9px] uppercase font-mono px-2 py-0 bg-amber-500/20 text-amber-300 border-amber-500/40">
-                EVENT OS
+                {currentEvent?.eventType === 'EVENT' ? 'EVENT OS' : 'WEDDING & EVENT OS'}
               </Badge>
+              {currentEvent?.serviceDays && (
+                <span className="hidden sm:inline-flex text-[10px] font-mono px-2 py-0.5 rounded bg-white/[0.06] text-slate-300 border border-white/10">
+                  {currentEvent.serviceDays}d Service
+                </span>
+              )}
             </div>
             <p className="text-[10px] text-slate-400 font-mono truncate max-w-xs sm:max-w-md">
-              {currentRestaurant?.name || 'Grand Banquet Center'}
+              {currentEvent?.coupleNames ? `${currentEvent.coupleNames} · ` : ''}{currentRestaurant?.name || 'Grand Banquet Center'}
             </p>
           </div>
 
@@ -742,10 +747,10 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
         {/* Navigation Sidebar */}
         <aside className="w-64 bg-[#0d1017] border-r border-[#191e2b] flex flex-col justify-between shrink-0 hidden lg:flex">
           <div className="p-4 space-y-6 overflow-y-auto">
-            {/* Event Operations */}
+            {/* Operations */}
             <div>
               <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">
-                Event Operations
+                Operations
               </p>
               <nav className="space-y-1">
                 <button
@@ -757,7 +762,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                   }`}
                 >
                   <Sparkles className="w-4 h-4 text-amber-400" />
-                  <span>Event Command Center</span>
+                  <span>Overview & Events</span>
                 </button>
 
                 <button
@@ -769,7 +774,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                   }`}
                 >
                   <Clock className="w-4 h-4 text-amber-400" />
-                  <span>Event Day & Schedule</span>
+                  <span>Schedule & Days</span>
                 </button>
 
                 <button
@@ -781,7 +786,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                   }`}
                 >
                   <Grid className="w-4 h-4 text-emerald-400" />
-                  <span>Floorplan & Guests</span>
+                  <span>Floorplan & QR</span>
                 </button>
 
                 <button
@@ -793,7 +798,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                   }`}
                 >
                   <UtensilsCrossed className="w-4 h-4 text-amber-400" />
-                  <span>Food & Beverage Menus</span>
+                  <span>Menu & Items</span>
                 </button>
 
                 <button
@@ -806,7 +811,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                 >
                   <div className="flex items-center gap-3">
                     <ShoppingBag className="w-4 h-4 text-amber-400" />
-                    <span>Live Orders Stream</span>
+                    <span>Live Orders</span>
                   </div>
                   {eventOrders.length > 0 && (
                     <span className="w-5 h-5 rounded-full bg-[#181c2b] text-amber-300 text-[10px] font-mono flex items-center justify-center border border-amber-500/30">
@@ -817,10 +822,10 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
               </nav>
             </div>
 
-            {/* Event Station Terminals */}
+            {/* Select Terminal */}
             <div>
               <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">
-                Fulfillment Stations
+                Select Terminal
               </p>
               <nav className="space-y-1">
                 <button
@@ -833,7 +838,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                 >
                   <div className="flex items-center gap-3">
                     <ChefHat className="w-4 h-4 text-emerald-400" />
-                    <span>Kitchen KDS Terminal</span>
+                    <span>Kitchen KDS</span>
                   </div>
                   {eventOrders.filter((o) => (o.status === 'PENDING' || o.status === 'ACCEPTED' || o.status === 'PREPARING')).length > 0 && (
                     <span className="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 font-bold text-[10px] flex items-center justify-center">
@@ -852,7 +857,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                 >
                   <div className="flex items-center gap-3">
                     <Truck className="w-4 h-4 text-emerald-400" />
-                    <span>Runner & Delivery</span>
+                    <span>Waiter / Runner</span>
                   </div>
                   {eventOrders.filter((o) => o.status === 'READY' || o.status === 'OUT_FOR_DELIVERY').length > 0 && (
                     <span className="w-5 h-5 rounded-full bg-amber-400 text-slate-950 font-bold text-[10px] flex items-center justify-center">
@@ -889,7 +894,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                   }`}
                 >
                   <Wine className="w-4 h-4 text-purple-400" />
-                  <span>Bar Station Terminal</span>
+                  <span>Bar Terminal</span>
                 </button>
 
                 <button
@@ -901,15 +906,15 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                   }`}
                 >
                   <Flame className="w-4 h-4 text-amber-400" />
-                  <span>Hookah & Shisha Lounge</span>
+                  <span>Hookah Terminal</span>
                 </button>
               </nav>
             </div>
 
-            {/* Event Management */}
+            {/* Team & Setup */}
             <div>
               <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">
-                Event Management
+                Team & Setup
               </p>
               <nav className="space-y-1">
                 <button
@@ -921,19 +926,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                   }`}
                 >
                   <Users className="w-4 h-4 text-amber-400" />
-                  <span>Event Staff & Roles</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('billing')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
-                    activeTab === 'billing'
-                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
-                  }`}
-                >
-                  <Receipt className="w-4 h-4 text-amber-400" />
-                  <span>Banquet Billing & Invoices</span>
+                  <span>Staff & Shifts</span>
                 </button>
 
                 <button
@@ -945,7 +938,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                   }`}
                 >
                   <Layers className="w-4 h-4 text-rose-400" />
-                  <span>Stations & Setup</span>
+                  <span>Terminals & Setup</span>
                 </button>
               </nav>
             </div>

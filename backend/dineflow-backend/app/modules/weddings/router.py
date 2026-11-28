@@ -233,6 +233,7 @@ class UpdateEventAssistanceStatusSchema(BaseModel):
 @router.get("/{restaurant_id}/events")
 async def list_restaurant_events(
     restaurant_id: str,
+    include_expired: bool = Query(False),
     caller: CallerContext = Depends(require_tenant_staff_or_owner),
     db: AsyncSession = Depends(get_db)
 ):
@@ -258,8 +259,25 @@ async def list_restaurant_events(
     res = await db.execute(stmt)
     events = res.scalars().all()
 
-    result = []
+    now_utc = datetime.now(timezone.utc)
+    dirty_expired = False
+    active_events = []
     for ev in events:
+        end_utc = _ensure_utc(ev.end_datetime_utc) if ev.end_datetime_utc else None
+        is_past = bool(end_utc and now_utc > end_utc)
+        if is_past and ev.status not in ("COMPLETED", "CANCELLED", "EXPIRED"):
+            ev.status = "EXPIRED"
+            ev.is_ordering_open = False
+            dirty_expired = True
+        if not include_expired and (is_past or ev.status in ("EXPIRED", "COMPLETED", "CANCELLED")):
+            continue
+        active_events.append(ev)
+
+    if dirty_expired:
+        await db.commit()
+
+    result = []
+    for ev in active_events:
         # Table count
         t_stmt = select(func.count(EventTable.id)).where(EventTable.event_id == ev.id, EventTable.is_active.is_(True))
         t_res = await db.execute(t_stmt)
@@ -1042,10 +1060,12 @@ async def get_public_wedding_event(
     if not ev:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wedding event not found.")
 
-    if ev.status in ("COMPLETED", "CANCELLED"):
+    now_utc = datetime.now(timezone.utc)
+    end_utc = _ensure_utc(ev.end_datetime_utc) if ev.end_datetime_utc else None
+    if ev.status in ("COMPLETED", "CANCELLED", "EXPIRED") or (end_utc and now_utc > end_utc):
         raise HTTPException(
             status_code=status.HTTP_410_GONE,
-            detail=f"This event has {ev.status.lower()}. Online guest dining is no longer active."
+            detail="This event has concluded and its guest ordering service is no longer active."
         )
 
     # Load restaurant details

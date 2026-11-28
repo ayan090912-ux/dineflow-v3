@@ -562,63 +562,120 @@ export const WeddingGuestApp: React.FC<WeddingGuestAppProps> = ({
   }
 
   const { event, restaurant } = data;
-  const branding = GUEST_EVENT_BRANDING[event.eventType] || { label: 'Banquet Dining', icon: '🍽️', tableIcon: '🍽️' };
+  const isWeddingTheme = ['WEDDING', 'RECEPTION', 'SANGEET', 'MEHENDI'].includes(
+    String(event.eventType || 'WEDDING').toUpperCase()
+  );
+  const branding = GUEST_EVENT_BRANDING[event.eventType] || (
+    isWeddingTheme
+      ? { label: 'Wedding Celebration', icon: '💍', tableIcon: '🥂' }
+      : { label: 'Executive Event Hospitality', icon: '💼', tableIcon: '🪪' }
+  );
   const isScheduled = event.status === 'SCHEDULED';
-  const isClosed = event.status === 'CLOSED';
+  const isClosed = event.status === 'CLOSED' || event.status === 'EXPIRED' || event.status === 'COMPLETED';
   const isOrderingOpen = event.isOrderingOpen && !isScheduled && !isClosed;
 
   return (
-    <div className="min-h-screen bg-[#faf8f5] text-[#292218] font-sans pb-36 selection:bg-[#d4af37]/30">
-      {/* Top Luxury Banner / Hero */}
-      <header className="relative bg-gradient-to-b from-[#f3ede2] via-[#faf8f5] to-[#faf8f5] border-b border-[#e8dfcf] px-5 pt-8 pb-6 text-center overflow-hidden">
-        <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-80 h-80 bg-[#d4af37]/10 rounded-full blur-3xl pointer-events-none" />
+    <div
+      className={`min-h-screen font-sans pb-36 ${
+        isWeddingTheme
+          ? 'bg-[#faf8f5] text-[#292218] selection:bg-[#d4af37]/30'
+          : 'bg-[#f8fafc] text-slate-900 selection:bg-indigo-500/20'
+      }`}
+    >
+      {/* Top Banner / Hero */}
+      <header
+        className={`relative border-b px-5 pt-8 pb-6 text-center overflow-hidden ${
+          isWeddingTheme
+            ? 'bg-gradient-to-b from-[#f3ede2] via-[#faf8f5] to-[#faf8f5] border-[#e8dfcf]'
+            : 'bg-gradient-to-b from-slate-900 via-slate-900 to-slate-800 border-slate-700 text-white'
+        }`}
+      >
+        <div
+          className={`absolute -top-16 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full blur-3xl pointer-events-none ${
+            isWeddingTheme ? 'bg-[#d4af37]/10' : 'bg-indigo-500/20'
+          }`}
+        />
 
         <div className="relative z-10 max-w-xl mx-auto space-y-2.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 border border-[#d4af37]/40 shadow-sm">
+          <div
+            className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border shadow-sm ${
+              isWeddingTheme
+                ? 'bg-white/80 border-[#d4af37]/40'
+                : 'bg-white/10 border-indigo-400/30 backdrop-blur-md'
+            }`}
+          >
             <span className="text-sm">{branding.icon}</span>
-            <span className="text-[11px] font-serif font-bold tracking-widest uppercase text-[#8f7528]">
+            <span
+              className={`text-[11px] font-bold tracking-widest uppercase ${
+                isWeddingTheme ? 'font-serif text-[#8f7528]' : 'font-mono text-indigo-200'
+              }`}
+            >
               {branding.label}
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#1e1912] tracking-tight">
-            {event.coupleNames || event.title}
+          <h1
+            className={`text-2xl sm:text-3xl font-bold tracking-tight ${
+              isWeddingTheme ? 'font-serif text-[#1e1912]' : 'font-sans text-white'
+            }`}
+          >
+            {event.title || event.coupleNames}
           </h1>
 
-          {event.coupleNames && (
-            <p className="text-xs font-serif italic text-[#8c7640] tracking-wide">
-              {event.title}
+          {event.coupleNames && event.title && event.coupleNames !== event.title && (
+            <p
+              className={`text-xs tracking-wide ${
+                isWeddingTheme ? 'font-serif italic text-[#8c7640]' : 'font-medium text-slate-300'
+              }`}
+            >
+              {event.coupleNames}
             </p>
           )}
 
           {/* Table Badge */}
           <div className="pt-1">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#1e1912] text-[#f7eed9] text-xs font-mono font-bold tracking-wider shadow-md border border-[#d4af37]">
+            <div
+              className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-mono font-bold tracking-wider shadow-md border ${
+                isWeddingTheme
+                  ? 'bg-[#1e1912] text-[#f7eed9] border-[#d4af37]'
+                  : 'bg-indigo-600 text-white border-indigo-400/60'
+              }`}
+            >
               <span>{branding.tableIcon} TABLE {cleanTableBadge(tableNumber)}</span>
-              <span className="w-1 h-1 rounded-full bg-[#d4af37]" />
-              <span className="font-serif font-normal text-[11px] text-[#e0d6c2]">Seated Guest</span>
+              <span className={`w-1 h-1 rounded-full ${isWeddingTheme ? 'bg-[#d4af37]' : 'bg-indigo-200'}`} />
+              <span className={`font-normal text-[11px] ${isWeddingTheme ? 'font-serif text-[#e0d6c2]' : 'text-indigo-100'}`}>
+                {isWeddingTheme ? 'Seated Guest' : 'Attendee / Delegate'}
+              </span>
             </div>
           </div>
 
           {/* Welcome Message */}
           {event.welcomeMessage && (
-            <p className="text-xs text-[#6e6353] font-serif italic max-w-md mx-auto pt-1 leading-relaxed">
+            <p
+              className={`text-xs max-w-md mx-auto pt-1 leading-relaxed ${
+                isWeddingTheme ? 'text-[#6e6353] font-serif italic' : 'text-slate-300'
+              }`}
+            >
               "{event.welcomeMessage}"
             </p>
           )}
 
           {/* Venue & Date Details */}
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-3 text-[11px] text-[#857764] font-medium border-t border-[#ede4d5] mt-3">
+          <div
+            className={`flex flex-wrap items-center justify-center gap-4 pt-3 text-[11px] font-medium border-t mt-3 ${
+              isWeddingTheme ? 'text-[#857764] border-[#ede4d5]' : 'text-slate-300 border-slate-700/70'
+            }`}
+          >
             <span className="flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-[#d4af37]" />
+              <Calendar className={`w-3.5 h-3.5 ${isWeddingTheme ? 'text-[#d4af37]' : 'text-indigo-400'}`} />
               {event.eventDate}
             </span>
             <span className="flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#d4af37]" />
+              <Clock className={`w-3.5 h-3.5 ${isWeddingTheme ? 'text-[#d4af37]' : 'text-indigo-400'}`} />
               {event.startTime} - {event.endTime}
             </span>
             <span className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-[#d4af37]" />
+              <MapPin className={`w-3.5 h-3.5 ${isWeddingTheme ? 'text-[#d4af37]' : 'text-indigo-400'}`} />
               {event.venueName || restaurant.name}
             </span>
           </div>
