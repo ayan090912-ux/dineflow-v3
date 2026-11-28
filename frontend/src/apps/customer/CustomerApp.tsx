@@ -1729,12 +1729,20 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
       {/* Food ⇄ Bar ⇄ Hookah Segmented Switcher */}
       {(hasBarDivision || hasHookahDivision) && (
         <div className="px-3.5 pt-3.5 pb-1 relative z-10 w-full max-w-full box-border">
-          <div className={`grid ${hasBarDivision && hasHookahDivision ? 'grid-cols-3' : 'grid-cols-2'} p-1.5 liquid-glass-strong rounded-2xl text-xs font-medium gap-1.5 w-full min-w-0 box-border overflow-hidden border border-white/18 shadow-xl`}>
+          <div className={`grid ${hasBarDivision && hasHookahDivision ? 'grid-cols-3' : 'grid-cols-2'} p-1.5 rounded-2xl text-xs font-medium gap-1.5 w-full min-w-0 box-border overflow-hidden border ${
+            isWeddingCelebration
+              ? 'bg-[#f8f2e6] border-[#d6c9ae] shadow-sm'
+              : 'liquid-glass-strong border-white/18 shadow-xl'
+          }`}>
             <button
               onClick={() => handleSwitchMenuTab('FOOD')}
               className={`h-10 rounded-xl transition-all duration-300 flex items-center justify-center gap-1 font-bold min-w-0 overflow-hidden ${
                 currentMenuTab === 'FOOD'
-                  ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 shadow-[0_4px_16px_rgba(245,166,35,0.45)] border-t border-white/50'
+                  ? isWeddingCelebration
+                    ? 'bg-[#b4532a] text-white shadow-sm'
+                    : 'bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 shadow-[0_4px_16px_rgba(245,166,35,0.45)] border-t border-white/50'
+                  : isWeddingCelebration
+                  ? 'text-[#7a6b58] hover:text-[#241c14] hover:bg-[#e4d8c2]/50'
                   : 'text-white/70 hover:text-white hover:bg-white/[0.08]'
               }`}
             >
@@ -1747,14 +1755,22 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
                 onClick={() => handleSwitchMenuTab('BAR')}
                 className={`h-10 rounded-xl transition-all duration-300 flex items-center justify-center gap-1 font-bold min-w-0 overflow-hidden ${
                   currentMenuTab === 'BAR'
-                    ? 'bg-gradient-to-r from-purple-500 via-purple-600 to-indigo-600 text-white shadow-[0_4px_16px_rgba(168,85,247,0.45)] border-t border-white/40'
+                    ? isWeddingCelebration
+                      ? 'bg-[#b4532a] text-white shadow-sm'
+                      : 'bg-gradient-to-r from-purple-500 via-purple-600 to-indigo-600 text-white shadow-[0_4px_16px_rgba(168,85,247,0.45)] border-t border-white/40'
+                    : isWeddingCelebration
+                    ? 'text-[#7a6b58] hover:text-[#241c14] hover:bg-[#e4d8c2]/50'
                     : 'text-white/70 hover:text-white hover:bg-white/[0.08]'
                 }`}
               >
-                <Wine className="w-3.5 h-3.5 text-purple-200 shrink-0" />
+                <Wine className={`w-3.5 h-3.5 shrink-0 ${isWeddingCelebration && currentMenuTab !== 'BAR' ? 'text-[#b4532a]' : 'text-purple-200'}`} />
                 <span className="truncate">Bar</span>
                 <span className={`text-[9px] px-1 py-0.2 rounded font-mono shrink-0 ${
-                  currentMenuTab === 'BAR' ? 'bg-black/30 text-white' : 'bg-purple-500/20 text-purple-200 border border-purple-500/30'
+                  currentMenuTab === 'BAR'
+                    ? 'bg-black/25 text-white'
+                    : isWeddingCelebration
+                    ? 'bg-[#e4d8c2] text-[#7a6b58]'
+                    : 'bg-purple-500/20 text-purple-200 border border-purple-500/30'
                 }`}>
                   21+
                 </span>
@@ -1766,14 +1782,22 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
                 onClick={() => handleSwitchMenuTab('HOOKAH')}
                 className={`h-10 rounded-xl transition-all duration-300 flex items-center justify-center gap-1 font-bold min-w-0 overflow-hidden ${
                   currentMenuTab === 'HOOKAH'
-                    ? 'bg-gradient-to-r from-amber-500 via-orange-600 to-rose-600 text-white shadow-[0_4px_16px_rgba(244,63,94,0.45)] border-t border-white/40'
+                    ? isWeddingCelebration
+                      ? 'bg-[#b4532a] text-white shadow-sm'
+                      : 'bg-gradient-to-r from-amber-500 via-orange-600 to-rose-600 text-white shadow-[0_4px_16px_rgba(244,63,94,0.45)] border-t border-white/40'
+                    : isWeddingCelebration
+                    ? 'text-[#7a6b58] hover:text-[#241c14] hover:bg-[#e4d8c2]/50'
                     : 'text-white/70 hover:text-white hover:bg-white/[0.08]'
                 }`}
               >
-                <Flame className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+                <Flame className={`w-3.5 h-3.5 shrink-0 ${isWeddingCelebration && currentMenuTab !== 'HOOKAH' ? 'text-[#b4532a]' : 'text-amber-200'}`} />
                 <span className="truncate">Hookah</span>
                 <span className={`text-[9px] px-1 py-0.2 rounded font-mono shrink-0 ${
-                  currentMenuTab === 'HOOKAH' ? 'bg-black/30 text-white' : 'bg-amber-500/20 text-amber-200 border border-amber-500/30'
+                  currentMenuTab === 'HOOKAH'
+                    ? 'bg-black/25 text-white'
+                    : isWeddingCelebration
+                    ? 'bg-[#e4d8c2] text-[#7a6b58]'
+                    : 'bg-amber-500/20 text-amber-200 border border-amber-500/30'
                 }`}>
                   18+
                 </span>
@@ -1832,8 +1856,12 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
       {/* Menu Filter Tabs & Search */}
       <div className="p-3.5 space-y-3.5 relative z-10 w-full max-w-full box-border">
         {/* Search Input with Frosted Liquid-Glass Shell */}
-        <div className="relative liquid-glass rounded-2xl border border-white/20 focus-within:border-amber-400 focus-within: transition-all duration-300 w-full box-border shadow-md">
-          <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-white/50" />
+        <div className={`relative rounded-2xl border transition-all duration-300 w-full box-border ${
+          isWeddingCelebration
+            ? 'bg-[#f8f2e6] border-[#d6c9ae] focus-within:border-[#b4532a] shadow-sm'
+            : 'liquid-glass border-white/20 focus-within:border-amber-400 shadow-md'
+        }`}>
+          <Search className={`w-4 h-4 absolute left-3.5 top-3.5 ${isWeddingCelebration ? 'text-[#7a6b58]' : 'text-white/50'}`} />
           <input
             type="text"
             value={searchQuery}
@@ -1845,12 +1873,14 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
                 ? 'Search shisha flavours, blends...'
                 : 'Search dishes, appetizers, desserts...'
             }
-            className="w-full bg-transparent text-white text-[16px] sm:text-xs rounded-2xl pl-10 pr-9 py-2.5 focus:outline-none placeholder:text-white/40 transition-colors font-medium"
+            className={`w-full bg-transparent text-[16px] sm:text-xs rounded-2xl pl-10 pr-9 py-2.5 focus:outline-none transition-colors font-medium ${
+              isWeddingCelebration ? 'text-[#241c14] placeholder:text-[#7a6b58]' : 'text-white placeholder:text-white/40'
+            }`}
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-3 text-white/50 hover:text-white p-0.5"
+              className={`absolute right-3 top-3 p-0.5 ${isWeddingCelebration ? 'text-[#7a6b58] hover:text-[#241c14]' : 'text-white/50 hover:text-white'}`}
               aria-label="Clear search"
             >
               <X className="w-3.5 h-3.5" />
@@ -1860,12 +1890,20 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
 
         {/* Dietary Veg/Non-Veg Quick Filter: Strictly for Food dishes */}
         {currentMenuTab === 'FOOD' && (
-          <div className="flex items-center gap-1.5 p-1 liquid-glass-strong rounded-2xl text-xs w-full min-w-0 box-border overflow-hidden border border-white/18 shadow-md">
+          <div className={`flex items-center gap-1.5 p-1 rounded-2xl text-xs w-full min-w-0 box-border overflow-hidden border ${
+            isWeddingCelebration
+              ? 'bg-[#f8f2e6] border-[#d6c9ae] shadow-sm'
+              : 'liquid-glass-strong border-white/18 shadow-md'
+          }`}>
             <button
               onClick={() => setDietaryFilter('ALL')}
               className={`flex-1 py-1.5 px-2 rounded-xl font-medium transition-all text-center truncate min-w-0 ${
                 dietaryFilter === 'ALL'
-                  ? 'bg-white/15 text-white font-bold shadow-sm border border-white/20'
+                  ? isWeddingCelebration
+                    ? 'bg-[#e4d8c2] text-[#241c14] font-bold border border-[#d6c9ae]'
+                    : 'bg-white/15 text-white font-bold shadow-sm border border-white/20'
+                  : isWeddingCelebration
+                  ? 'text-[#7a6b58] hover:text-[#241c14]'
                   : 'text-white/50 hover:text-white hover:bg-white/[0.06]'
               }`}
             >
@@ -1876,11 +1914,15 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
               onClick={() => setDietaryFilter('VEG')}
               className={`flex-1 py-1.5 px-2 rounded-xl font-medium transition-all flex items-center justify-center gap-1.5 truncate min-w-0 ${
                 dietaryFilter === 'VEG'
-                  ? 'bg-emerald-500/25 text-emerald-300 font-bold border border-emerald-400/50'
+                  ? isWeddingCelebration
+                    ? 'bg-emerald-600/15 text-emerald-800 font-bold border border-emerald-600/40'
+                    : 'bg-emerald-500/25 text-emerald-300 font-bold border border-emerald-400/50'
+                  : isWeddingCelebration
+                  ? 'text-[#7a6b58] hover:text-emerald-700'
                   : 'text-white/50 hover:text-emerald-400 hover:bg-white/[0.06]'
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
               <span className="truncate">Veg Only</span>
             </button>
 
@@ -1888,11 +1930,15 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
               onClick={() => setDietaryFilter('NON_VEG')}
               className={`flex-1 py-1.5 px-2 rounded-xl font-medium transition-all flex items-center justify-center gap-1.5 truncate min-w-0 ${
                 dietaryFilter === 'NON_VEG'
-                  ? 'bg-rose-500/25 text-rose-300 font-bold border border-rose-400/50'
+                  ? isWeddingCelebration
+                    ? 'bg-rose-600/15 text-rose-800 font-bold border border-rose-600/40'
+                    : 'bg-rose-500/25 text-rose-300 font-bold border border-rose-400/50'
+                  : isWeddingCelebration
+                  ? 'text-[#7a6b58] hover:text-rose-700'
                   : 'text-white/50 hover:text-rose-400 hover:bg-white/[0.06]'
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-rose-400 shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
               <span className="truncate">Non-Veg</span>
             </button>
           </div>
@@ -1904,11 +1950,15 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
             onClick={() => setActiveCategory('all')}
             className={`px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all duration-300 shrink-0 ${
               activeCategory === 'all'
-                ? isHookahTheme
+                ? isWeddingCelebration
+                  ? 'bg-[#b4532a] text-white shadow-sm'
+                  : isHookahTheme
                   ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-[0_4px_16px_rgba(217,119,6,0.45)] border-t border-white/50'
                   : isBarTheme
                   ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-[0_4px_16px_rgba(168,85,247,0.45)] border-t border-white/50'
                   : 'bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 shadow-[0_4px_16px_rgba(245,158,11,0.45)] border-t border-white/50'
+                : isWeddingCelebration
+                ? 'bg-[#f8f2e6] text-[#7a6b58] hover:text-[#241c14] border border-[#d6c9ae]'
                 : 'liquid-glass-pill text-white/70 hover:text-white border border-white/18'
             }`}
           >
@@ -1949,11 +1999,15 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
               onClick={() => setActiveCategory(cat.id)}
               className={`px-4 py-2 rounded-2xl text-xs whitespace-nowrap transition-all duration-300 shrink-0 ${
                 activeCategory === cat.id
-                  ? isHookahTheme
+                  ? isWeddingCelebration
+                    ? 'bg-[#b4532a] text-white font-bold shadow-sm'
+                    : isHookahTheme
                     ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold shadow-[0_4px_16px_rgba(217,119,6,0.45)] border-t border-white/50'
                     : isBarTheme
                     ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-extrabold shadow-[0_4px_16px_rgba(168,85,247,0.45)] border-t border-white/50'
                     : 'bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-extrabold shadow-[0_4px_16px_rgba(245,158,11,0.45)] border-t border-white/50'
+                  : isWeddingCelebration
+                  ? 'bg-[#f8f2e6] text-[#7a6b58] hover:text-[#241c14] border border-[#d6c9ae]'
                   : 'liquid-glass-pill text-white/70 hover:text-white border border-white/18'
               }`}
             >
@@ -1979,10 +2033,14 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
                     handleDirectAddItem(item);
                   }
                 }}
-                className={`p-3 sm:p-4 flex gap-2.5 sm:gap-3.5 transition-all duration-300 rounded-3xl liquid-glass-card shadow-xl w-full max-w-full min-w-0 box-border overflow-hidden border border-white/20 hover:border-white/35 hover:shadow-[0_20px_50px_rgba(0,0,0,0.7)] cursor-pointer ${
+                className={`p-3 sm:p-4 flex gap-2.5 sm:gap-3.5 transition-all duration-300 rounded-3xl w-full max-w-full min-w-0 box-border overflow-hidden border cursor-pointer ${
+                  isWeddingCelebration
+                    ? 'bg-[#f8f2e6] border-[#d6c9ae] hover:border-[#b4532a]/50 shadow-[0_4px_20px_rgba(70,48,24,0.08)]'
+                    : 'liquid-glass-card shadow-xl border-white/20 hover:border-white/35 hover:shadow-[0_20px_50px_rgba(0,0,0,0.7)]'
+                } ${
                   isAvailable
                     ? 'active:scale-[0.99]'
-                    : 'opacity-50 border-white/[0.08]'
+                    : 'opacity-50'
                 }`}
               >
                 <div className="relative shrink-0">
@@ -2118,7 +2176,11 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
             );
           })}
           {filteredItems.length === 0 && (
-            <div className="p-8 text-center liquid-glass border border-dashed border-white/[0.08] rounded-2xl text-white/40 text-xs space-y-2 w-full box-border">
+            <div className={`p-8 text-center border border-dashed rounded-2xl text-xs space-y-2 w-full box-border ${
+              isWeddingCelebration
+                ? 'bg-[#f8f2e6]/80 border-[#d6c9ae] text-[#7a6b58]'
+                : 'liquid-glass border-white/[0.08] text-white/40'
+            }`}>
               {isHookahTheme ? (
                 <>
                   <Flame className="w-8 h-8 text-amber-400 mx-auto opacity-70" />
