@@ -489,14 +489,20 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
         const contactPhone = phone.trim() || '9999999999';
         const cateringRestId = (selectedCateringRestaurantId && selectedCateringRestaurantId !== 'NEW') ? selectedCateringRestaurantId : undefined;
 
+        const weddingModules: string[] = ['weddings', 'tables'];
+        if (enableKitchen) weddingModules.push('kitchen');
+        if (enableWaiter) weddingModules.push('waiter');
+        if (enableBar !== false) weddingModules.push('bar');
+        if (enableHookah) weddingModules.push('hookah');
+
         // Provision the dedicated Wedding & Events business record
         const createdWeddingBiz = await api.createRestaurantForOwner({
           name: weddingBizName,
           businessType: 'WEDDING_EVENT' as any,
           hasBar: enableBar !== false,
           hasTables: true,
-          hasKitchen: true,
-          hasWaiter: true,
+          hasKitchen: enableKitchen !== false,
+          hasWaiter: enableWaiter,
           tableCount: finalTableCount,
           address: venueAddress,
           phone: contactPhone,
@@ -504,7 +510,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
           ownerName: user.name || user.firstName || user.email.split('@')[0],
           ownerEmail: user.email,
           ownerUid: user.id || (user as any).uid || (user as any).googleUid,
-          enabledModules: ['weddings', 'kitchen', 'bar', 'hookah', 'tables'],
+          enabledModules: weddingModules,
         });
 
         await api.submitRestaurantLaunch({
@@ -513,11 +519,11 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
           businessType: 'WEDDING_EVENT' as any,
           hasBar: enableBar !== false,
           hasTables: true,
-          hasKitchen: true,
-          hasWaiter: true,
+          hasKitchen: enableKitchen !== false,
+          hasWaiter: enableWaiter,
           hasInventory: true,
           hasBilling: false,
-          enabledModules: ['weddings', 'kitchen', 'bar', 'hookah', 'tables'],
+          enabledModules: weddingModules,
           cuisine: weddingEventType === 'EVENT' ? 'Professional Event' : 'Wedding Celebration',
           address: venueAddress,
           locality,

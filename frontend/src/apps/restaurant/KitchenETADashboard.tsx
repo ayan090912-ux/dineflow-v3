@@ -440,7 +440,8 @@ export const KitchenETADashboard: React.FC<KitchenETADashboardProps> = ({
       if (isFetchingRef.current) return;
       isFetchingRef.current = true;
       const restId = currentRestId || restaurant?.id || undefined;
-      const isNotWeddingBusiness = (restaurant as any)?.businessType !== 'WEDDING_ORDERING';
+      const bType = ((restaurant as any)?.businessType || '').toUpperCase();
+      const isNotWeddingBusiness = bType !== 'WEDDING_ORDERING' && bType !== 'WEDDING_EVENT';
       api.getOrders(restId, { station: 'KITCHEN', excludeEvents: isNotWeddingBusiness }).then((freshOrders) => {
         if (!freshOrders) return;
         const validOrders = (freshOrders || []).filter(
