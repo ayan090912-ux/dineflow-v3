@@ -22,6 +22,7 @@ export interface CallWaiterModalProps {
   tableSessionId?: string;
   restaurantId?: string;
   isWeddingCelebration?: boolean;
+  hideBillOption?: boolean;
   onRequestSuccess?: (title: string, note?: string) => void;
 }
 
@@ -33,6 +34,7 @@ export const CallWaiterModal: React.FC<CallWaiterModalProps> = ({
   tableSessionId,
   restaurantId,
   isWeddingCelebration = false,
+  hideBillOption = false,
   onRequestSuccess,
 }) => {
   const [note, setNote] = useState('');
@@ -118,7 +120,7 @@ export const CallWaiterModal: React.FC<CallWaiterModalProps> = ({
     },
   ];
 
-  const visibleOptions = isWeddingCelebration
+  const visibleOptions = (isWeddingCelebration || hideBillOption)
     ? options.filter((opt) => opt.id !== 'BILL')
     : options;
 

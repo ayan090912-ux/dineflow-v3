@@ -518,6 +518,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
           hasInventory: true,
           hasBilling: false,
           enabledModules: ['weddings', 'kitchen', 'bar', 'hookah', 'tables'],
+          cuisine: weddingEventType === 'EVENT' ? 'Professional Event' : 'Wedding Celebration',
           address: venueAddress,
           locality,
           city: weddingVenueCity.trim() || city.trim() || 'Local',

@@ -1488,7 +1488,15 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
 
   const isBarTheme = currentMenuTab === 'BAR';
   const isHookahTheme = currentMenuTab === 'HOOKAH';
-  const isWeddingCelebration = currentRestaurant?.businessType === 'WEDDING_EVENT';
+  const isComplimentaryEvent = currentRestaurant?.businessType === 'WEDDING_EVENT';
+  const isProfessionalEvent =
+    isComplimentaryEvent &&
+    ((theme as any)?.eventMode === 'EVENT' ||
+      currentRestaurant?.cuisine === 'Professional Event' ||
+      /\b(meeting|office|conference|summit|corporate|workshop|seminar|expo|retreat)\b/i.test(
+        currentRestaurant?.name || ''
+      ));
+  const isWeddingCelebration = isComplimentaryEvent && !isProfessionalEvent;
 
   return (
     <div
@@ -1681,7 +1689,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
           }`}
         >
           <div
-            className={`grid ${isWeddingCelebration ? 'grid-cols-2' : 'grid-cols-3'} gap-1.5 p-1 rounded-2xl w-full min-w-0 box-border overflow-hidden border ${
+            className={`grid ${isComplimentaryEvent ? 'grid-cols-2' : 'grid-cols-3'} gap-1.5 p-1 rounded-2xl w-full min-w-0 box-border overflow-hidden border ${
               isWeddingCelebration
                 ? 'bg-white/60 backdrop-blur-xl border-[#D4AF37]/35 shadow-[0_6px_24px_rgba(140,98,35,0.08),inset_0_1px_0_rgba(255,255,255,0.8)]'
                 : 'liquid-glass-strong shadow-lg border-white/15'
@@ -1722,7 +1730,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
               )}
             </button>
 
-            {!isWeddingCelebration && (
+            {!isComplimentaryEvent && (
               <button
                 onClick={() => setIsBillModalOpen(true)}
                 className="h-10 px-1 rounded-xl text-white/85 hover:text-white hover:bg-white/[0.10] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-98 min-w-0 overflow-hidden"
@@ -2149,8 +2157,10 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
                   </div>
 
                   <div className={`flex items-center justify-between mt-2.5 pt-2 border-t gap-1.5 min-w-0 ${isWeddingCelebration ? 'border-[#D4AF37]/25' : 'border-white/[0.10]'}`}>
-                    {isWeddingCelebration ? (
-                      <span className="text-[11px] font-serif italic text-[#9A6715] font-medium">
+                    {isComplimentaryEvent ? (
+                      <span className={`text-[11px] font-medium ${
+                        isWeddingCelebration ? 'font-serif italic text-[#9A6715]' : 'text-white/55'
+                      }`}>
                         Complimentary
                       </span>
                     ) : (
@@ -2296,7 +2306,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
               </div>
             </div>
             <div className="flex items-center gap-2 font-mono text-sm font-black">
-              {!isWeddingCelebration && <span>{formatPrice(subtotal)}</span>}
+              {!isComplimentaryEvent && <span>{formatPrice(subtotal)}</span>}
               <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
           </button>
@@ -2657,7 +2667,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
                         <Plus className="w-3 h-3" />
                       </button>
                     </div>
-                    {!isWeddingCelebration && (
+                    {!isComplimentaryEvent && (
                       <span className="font-mono font-semibold text-xs text-white min-w-[50px] text-right">
                         {formatPrice(c.item.price * c.quantity)}
                       </span>
@@ -2770,7 +2780,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
             </div>
 
             <div className="shrink-0 space-y-3 pt-1">
-            {!isWeddingCelebration && (
+            {!isComplimentaryEvent && (
             <div className="p-3.5 liquid-glass rounded-2xl border border-white/[0.08] space-y-1.5 font-mono text-xs">
               <div className="flex justify-between text-white/60">
                 <span>Subtotal ({totalCartCount} {totalCartCount === 1 ? 'item' : 'items'})</span>
@@ -2841,7 +2851,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
                 </>
               ) : (
                 <>
-                  <span>{isWeddingCelebration ? `Send Order to Kitchen · ${totalCartCount} ${totalCartCount === 1 ? 'item' : 'items'}` : `Place Order · ${formatPrice(cartPricing.grandTotal)}`}</span>
+                  <span>{isComplimentaryEvent ? `Send Order to Kitchen · ${totalCartCount} ${totalCartCount === 1 ? 'item' : 'items'}` : `Place Order · ${formatPrice(cartPricing.grandTotal)}`}</span>
                   <ChevronRight className="w-4 h-4" />
                 </>
               )}
@@ -2902,6 +2912,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
           ''
         }
         isWeddingCelebration={isWeddingCelebration}
+        hideBillOption={isComplimentaryEvent}
         onRequestSuccess={(title, note) => {
           addToast(
             'success',
@@ -3048,7 +3059,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
                 </div>
                 <p className={`text-[11px] font-mono truncate ${isWeddingCelebration ? 'text-[#6E5B45]' : 'text-white/60'}`}>
                   {activeOrders.length} {activeOrders.length === 1 ? 'Order' : 'Orders'}
-                  {!isWeddingCelebration && ` · Total: ₹${activeOrders.reduce((sum, o) => sum + o.totalAmount, 0).toFixed(2)}`}
+                  {!isComplimentaryEvent && ` · Total: ₹${activeOrders.reduce((sum, o) => sum + o.totalAmount, 0).toFixed(2)}`}
                 </p>
               </div>
             </div>
