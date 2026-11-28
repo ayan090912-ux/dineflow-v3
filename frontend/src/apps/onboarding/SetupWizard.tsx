@@ -755,34 +755,59 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
   ];
 
   const inputClass =
-    'w-full px-3.5 py-2.5 bg-[#0b0d12] border border-[#232836] rounded-lg text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-slate-400 transition-colors';
+    'w-full px-3.5 py-2.5 bg-[#0b0c0e]/80 border border-white/[0.10] rounded-xl text-sm text-[#eef0f3] placeholder:text-[#8d929b]/60 focus:outline-none focus:border-[#3d7bff] focus:ring-2 focus:ring-[#3d7bff]/20 transition-all duration-200';
 
   return (
-    <div className="min-h-screen bg-[#0a0c10] text-slate-100 flex flex-col justify-between font-sans">
-      {/* Top Header */}
-      <header className="border-b border-[#1b1f29] bg-[#0a0c10] sticky top-0 z-20">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+    <div className="min-h-screen bg-[#0b0c0e] text-[#eef0f3] flex flex-col justify-between font-sans relative overflow-x-hidden">
+      {/* Ambient Radial Cobalt Glow & Subtle Grid */}
+      <div
+        className="pointer-events-none fixed inset-0 z-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 75% 45% at 50% -10%, rgba(61,123,255,0.16), transparent 70%), radial-gradient(ellipse 40% 35% at 85% 85%, rgba(61,123,255,0.07), transparent 70%)',
+        }}
+      />
+
+      {/* Top Glass Header */}
+      <header className="border-b border-white/[0.08] bg-[#0b0c0e]/75 backdrop-blur-xl sticky top-0 z-20">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3 text-white">
             <DinelyLogo size="sm" />
-            <span className="text-slate-700 text-sm hidden sm:inline">/</span>
-            <span className="text-xs font-medium text-slate-400 hidden sm:inline">New Workspace</span>
+            <span className="text-white/20 text-sm hidden sm:inline">/</span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#7aa4ff] hidden sm:inline">
+              Workspace Setup
+            </span>
           </div>
 
           <div className="flex items-center gap-4 text-xs">
-            <span className="text-slate-400 hidden sm:inline">{currentUser.email}</span>
-            <span className="text-xs font-medium text-slate-300 sm:hidden">
-              Step {currentStep} of 4
+            <span className="text-[#8d929b] hidden sm:inline">{currentUser.email}</span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7aa4ff] sm:hidden">
+              Step {currentStep} / 4
             </span>
           </div>
         </div>
       </header>
 
       {/* Main Split Workspace */}
-      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1">
-        <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-8 lg:gap-12 items-start">
-          {/* Left Rail: Stepper & Live Summary */}
-          <aside className="space-y-8 lg:sticky lg:top-24">
-            <nav aria-label="Onboarding steps" className="space-y-1">
+      <main className="relative z-10 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-8 lg:gap-10 items-start">
+          {/* Left Rail: Glass Stepper & Live Summary */}
+          <aside className="bg-[#121317]/75 backdrop-blur-xl border border-white/[0.09] rounded-2xl p-5 space-y-6 lg:sticky lg:top-24 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+            {/* Progress Track */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8d929b]">
+                <span>Progress</span>
+                <span className="text-[#7aa4ff]">{Math.round((currentStep / 4) * 100)}%</span>
+              </div>
+              <div className="h-1 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#3d7bff] to-[#7aa4ff] transition-all duration-500 ease-[cubic-bezier(.16,1,.3,1)]"
+                  style={{ width: `${(currentStep / 4) * 100}%` }}
+                />
+              </div>
+            </div>
+
+            <nav aria-label="Onboarding steps" className="space-y-1.5">
               {stepItems.map((s) => {
                 const isActive = currentStep === s.num;
                 const isDone = currentStep > s.num;
@@ -794,30 +819,30 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                     onClick={() => {
                       if (isDone) setCurrentStep(s.num);
                     }}
-                    className={`w-full text-left px-3 py-2.5 rounded-lg flex items-start gap-3 transition-colors ${
+                    className={`w-full text-left px-3 py-2.5 rounded-xl flex items-start gap-3 transition-all duration-200 ${
                       isActive
-                        ? 'bg-[#141821] text-white'
+                        ? 'bg-[#3d7bff]/15 text-white border border-[#3d7bff]/35 shadow-[0_0_20px_rgba(61,123,255,0.12)]'
                         : isDone
-                        ? 'text-slate-300 hover:bg-[#101319] cursor-pointer'
-                        : 'text-slate-600 cursor-default'
+                        ? 'text-slate-300 hover:bg-white/[0.04] border border-transparent cursor-pointer'
+                        : 'text-[#8d929b]/60 border border-transparent cursor-default'
                     }`}
                   >
                     <span
-                      className={`w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 border ${
+                      className={`w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 border transition-colors ${
                         isActive
-                          ? 'bg-white text-slate-950 border-white'
+                          ? 'bg-[#3d7bff] text-white border-[#3d7bff]'
                           : isDone
-                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                          : 'bg-transparent text-slate-600 border-[#232836]'
+                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
+                          : 'bg-transparent text-[#8d929b]/60 border-white/[0.12]'
                       }`}
                     >
                       {isDone ? <Check className="w-3 h-3 stroke-[2.5]" /> : s.num}
                     </span>
                     <div className="min-w-0">
-                      <p className={`text-xs font-medium ${isActive ? 'text-white' : isDone ? 'text-slate-200' : 'text-slate-500'}`}>
+                      <p className={`text-xs font-semibold ${isActive ? 'text-white' : isDone ? 'text-slate-200' : 'text-[#8d929b]/70'}`}>
                         {s.title}
                       </p>
-                      <p className="text-[11px] text-slate-500 truncate">{s.subtitle}</p>
+                      <p className="text-[11px] text-[#8d929b] truncate">{s.subtitle}</p>
                     </div>
                   </button>
                 );
@@ -825,8 +850,8 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
             </nav>
 
             {/* Live Configuration Summary */}
-            <div className="hidden lg:block pt-6 border-t border-[#1b1f29] space-y-3 text-xs">
-              <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Configuration</p>
+            <div className="hidden lg:block pt-5 border-t border-white/[0.08] space-y-3 text-xs">
+              <p className="text-[10px] font-semibold text-[#7aa4ff] uppercase tracking-[0.18em]">Configuration</p>
               <dl className="space-y-2">
                 <div className="flex justify-between gap-2">
                   <dt className="text-slate-500">Format</dt>
@@ -883,11 +908,11 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
             </div>
           </aside>
 
-          {/* Right Canvas: Focused Step Form */}
-          <div className="bg-[#101319] border border-[#1d222d] p-6 sm:p-8 space-y-8 rounded-xl text-left">
+          {/* Right Canvas: Glassmorphic Step Form */}
+          <div className="bg-[#121317]/75 backdrop-blur-2xl border border-white/[0.10] p-6 sm:p-8 space-y-8 rounded-2xl text-left shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
             {/* Error Callout */}
             {errorMessage && (
-              <div className="p-3.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-medium flex items-center gap-2">
+              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-medium flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
@@ -897,15 +922,18 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
             {currentStep === 1 && (
               <div className="space-y-6">
                 <div className="space-y-1.5">
-                  <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7aa4ff]">
+                    Step 01 · Venue Format
+                  </p>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-[#eef0f3] tracking-tight">
                     Choose your venue format
                   </h1>
-                  <p className="text-sm text-slate-400">
+                  <p className="text-sm text-[#8d929b]">
                     Select how your operation runs. We will pre-configure the matching POS and service terminals.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {BUSINESS_TYPES.map((bt) => {
                     const IconComp = bt.icon;
                     const isSelected = businessType === bt.id;
@@ -914,33 +942,40 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                         type="button"
                         key={bt.id}
                         onClick={() => applyBusinessTypeDefaults(bt.id)}
-                        className={`p-5 rounded-xl border text-left transition-colors flex flex-col justify-between gap-4 cursor-pointer ${
+                        className={`group relative p-5 rounded-2xl border text-left transition-all duration-300 ease-[cubic-bezier(.16,1,.3,1)] flex flex-col justify-between gap-4 cursor-pointer backdrop-blur-md hover:-translate-y-0.5 ${
                           isSelected
-                            ? 'bg-[#161a24] border-white text-white'
-                            : 'bg-[#0b0d12] border-[#1d222d] text-slate-400 hover:border-[#2e3545] hover:text-slate-200'
+                            ? 'bg-[#3d7bff]/[0.10] border-[#3d7bff]/70 text-white shadow-[0_0_32px_rgba(61,123,255,0.18)]'
+                            : 'bg-white/[0.025] border-white/[0.08] text-[#8d929b] hover:bg-white/[0.05] hover:border-white/[0.18] hover:text-[#eef0f3]'
                         }`}
                       >
                         <div className="flex items-start justify-between w-full">
                           <div
-                            className={`p-2 rounded-lg border ${
+                            className={`p-2.5 rounded-xl border transition-all duration-300 ${
                               isSelected
-                                ? 'bg-white text-slate-950 border-white'
-                                : 'bg-[#12151d] border-[#232836] text-slate-400'
+                                ? 'bg-[#3d7bff] text-white border-[#3d7bff] shadow-[0_6px_18px_rgba(61,123,255,0.4)]'
+                                : 'bg-white/[0.04] border-white/[0.09] text-[#8d929b] group-hover:text-white group-hover:border-white/20'
                             }`}
                           >
                             <IconComp className="w-4 h-4" />
                           </div>
                           <div
-                            className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                              isSelected ? 'border-white bg-white text-slate-950' : 'border-slate-700'
+                            className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all duration-300 ${
+                              isSelected
+                                ? 'border-[#3d7bff] bg-[#3d7bff] text-white scale-105'
+                                : 'border-white/[0.15] group-hover:border-white/35'
                             }`}
                           >
-                            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                           </div>
                         </div>
-                        <div className="space-y-1">
-                          <h3 className="text-sm font-semibold text-white">{bt.name}</h3>
-                          <p className="text-xs text-slate-400 leading-relaxed">{bt.desc}</p>
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-white">{bt.name}</h3>
+                            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7aa4ff]/80 opacity-0 group-hover:opacity-100 transition-opacity">
+                              Select
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#8d929b] leading-relaxed">{bt.desc}</p>
                         </div>
                       </button>
                     );
@@ -1546,7 +1581,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                   type="button"
                   onClick={handlePrevStep}
                   disabled={isSubmitting}
-                  className="px-4 py-2 rounded-lg border border-[#232836] hover:border-slate-500 bg-[#141821] text-xs font-medium text-slate-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-2.5 rounded-full border border-white/[0.12] hover:border-white/30 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-medium text-slate-200 hover:text-white transition-all cursor-pointer flex items-center gap-1.5"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
@@ -1559,24 +1594,24 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  className="px-5 py-2 rounded-lg bg-white hover:bg-slate-200 text-slate-950 font-semibold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="group px-6 py-2.5 rounded-full bg-[#3d7bff] hover:bg-[#528bff] text-white font-semibold text-xs transition-all duration-200 shadow-[0_8px_28px_rgba(61,123,255,0.35)] hover:shadow-[0_10px_32px_rgba(61,123,255,0.5)] cursor-pointer flex items-center gap-2"
                 >
                   <span>Continue</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
+                  <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={handleSubmitApplication}
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-lg bg-white hover:bg-slate-200 text-slate-950 font-semibold text-xs transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
+                  className="group px-6 py-2.5 rounded-full bg-[#3d7bff] hover:bg-[#528bff] text-white font-semibold text-xs transition-all duration-200 shadow-[0_8px_28px_rgba(61,123,255,0.35)] disabled:opacity-50 cursor-pointer flex items-center gap-2"
                 >
                   <span>
                     {businessType === 'WEDDING_ORDERING'
-                      ? (isSubmitting ? 'Submitting...' : 'Submit Wedding Request')
+                      ? (isSubmitting ? 'Launching...' : 'Launch Wedding / Event')
                       : (isSubmitting ? 'Creating workspace...' : 'Create Workspace')}
                   </span>
-                  {!isSubmitting && <ArrowRight className="w-3.5 h-3.5" />}
+                  {!isSubmitting && <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />}
                 </button>
               )}
             </div>
