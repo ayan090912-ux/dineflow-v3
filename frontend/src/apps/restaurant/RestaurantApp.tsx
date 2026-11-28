@@ -2390,24 +2390,26 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
               <span className="text-slate-400 capitalize">{activeTab.replace('_', ' ')}</span>
             </div>
             <h2 className="text-xl font-bold text-white tracking-tight mt-1">
-              {activeTab === 'dashboard' && 'Executive Overview'}
+              {activeTab === 'dashboard' && (currentRestaurant?.businessType === 'WEDDING_EVENT' ? 'Celebration Overview' : 'Executive Overview')}
               {activeTab === 'orders' && 'POS & QR Orders Stream'}
               {activeTab === 'kitchen' && 'Kitchen Display System (KDS)'}
               {activeTab === 'bar' && 'Bar Terminal (KDS)'}
               {activeTab === 'hookah' && 'Hookah & Shisha Terminal'}
               {activeTab === 'tables' && 'Table Floorplan & QR Codes'}
-              {activeTab === 'menu' && 'Menu Engineering & Pricing'}
+              {activeTab === 'menu' && (currentRestaurant?.businessType === 'WEDDING_EVENT' ? 'Celebration Menu (No Prices)' : 'Menu Engineering & Pricing')}
               {activeTab === 'staff' && 'Employee Clock-In & Shifts'}
               {activeTab === 'inventory' && 'Raw Material Inventory'}
               {activeTab === 'billing' && 'Billing, Taxes & Invoices'}
               {(activeTab === 'business_day' || activeTab === 'day_management') && 'Day Management'}
-              {activeTab === 'theme' && 'Brand & Storefront Terminal OS'}
+              {activeTab === 'theme' && (currentRestaurant?.businessType === 'WEDDING_EVENT' ? 'Celebration Branding & Guest Preview' : 'Brand & Storefront Terminal OS')}
               {activeTab === 'workspace_settings' && 'Terminals & Settings'}
               {activeTab === 'waiter' && 'Waiter Terminal OS'}
               {activeTab === 'delivery' && 'Delivery Terminal & Live GPS'}
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              {activeTab === 'dashboard' && 'Live performance metrics, revenue analytics, and station status across your restaurant.'}
+              {activeTab === 'dashboard' && (currentRestaurant?.businessType === 'WEDDING_EVENT'
+                ? 'Live guest orders, table occupancy, and preparation status across your celebration.'
+                : 'Live performance metrics, revenue analytics, and station status across your restaurant.')}
               {activeTab === 'orders' && 'Live chronological order stream from table QR codes, POS, and counter pickups.'}
               {activeTab === 'kitchen' && 'Real-time kitchen order bump board, active cooking timers, and runner pass.'}
               {activeTab === 'bar' && 'Craft beverage dispensing queue, mixology timers, and floor pass dispatch.'}
@@ -2577,25 +2579,37 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
               return (
                 <>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-                    {/* Card 1: Today's Gross Sales */}
+                    {/* Card 1: Today's Gross Sales / Guest Orders */}
                     <Card className="bg-[#12151b] border border-[#1e232e] p-4 rounded-xl space-y-1">
-                      <span className="text-[10px] font-mono text-emerald-400 uppercase font-semibold block">Today's Gross Sales</span>
+                      <span className="text-[10px] font-mono text-emerald-400 uppercase font-semibold block">
+                        {currentRestaurant?.businessType === 'WEDDING_EVENT' ? 'Guest Orders' : "Today's Gross Sales"}
+                      </span>
                       <p className="text-xl lg:text-2xl font-bold font-mono text-emerald-400 tracking-tight">
-                        {formatCurrency(totalSales, theme.currency)}
+                        {currentRestaurant?.businessType === 'WEDDING_EVENT'
+                          ? activeDayOrders.length
+                          : formatCurrency(totalSales, theme.currency)}
                       </p>
                       <span className="text-[10px] font-mono text-slate-500 block">
-                        {activeDayOrders.length} orders • {currentBusinessDay?.status === 'OPEN' ? 'Open' : 'Closed'}
+                        {currentRestaurant?.businessType === 'WEDDING_EVENT'
+                          ? `Complimentary • ${currentBusinessDay?.status === 'OPEN' ? 'Open' : 'Closed'}`
+                          : `${activeDayOrders.length} orders • ${currentBusinessDay?.status === 'OPEN' ? 'Open' : 'Closed'}`}
                       </span>
                     </Card>
 
-                    {/* Card 2: Net Sales */}
+                    {/* Card 2: Net Sales / Menu Items */}
                     <Card className="bg-[#12151b] border border-[#1e232e] p-4 rounded-xl space-y-1">
-                      <span className="text-[10px] font-mono text-slate-400 uppercase font-semibold block">Net Sales</span>
+                      <span className="text-[10px] font-mono text-slate-400 uppercase font-semibold block">
+                        {currentRestaurant?.businessType === 'WEDDING_EVENT' ? 'Menu Items' : 'Net Sales'}
+                      </span>
                       <p className="text-xl lg:text-2xl font-bold font-mono text-white tracking-tight">
-                        {formatCurrency(netSales, theme.currency)}
+                        {currentRestaurant?.businessType === 'WEDDING_EVENT'
+                          ? menuItems.length
+                          : formatCurrency(netSales, theme.currency)}
                       </p>
                       <span className="text-[10px] font-mono text-slate-500 block">
-                        Taxes: {formatCurrency(taxesTotal, theme.currency)}
+                        {currentRestaurant?.businessType === 'WEDDING_EVENT'
+                          ? 'Dishes & drinks live'
+                          : `Taxes: ${formatCurrency(taxesTotal, theme.currency)}`}
                       </span>
                     </Card>
 
@@ -2610,14 +2624,18 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
                       </span>
                     </Card>
 
-                    {/* Card 4: Settled Receipts */}
+                    {/* Card 4: Settled Receipts / Attendant Calls */}
                     <Card className="bg-[#12151b] border border-[#1e232e] p-4 rounded-xl space-y-1">
-                      <span className="text-[10px] font-mono text-amber-400 uppercase font-semibold block">Settled Receipts</span>
+                      <span className="text-[10px] font-mono text-amber-400 uppercase font-semibold block">
+                        {currentRestaurant?.businessType === 'WEDDING_EVENT' ? 'Table Alerts' : 'Settled Receipts'}
+                      </span>
                       <p className="text-xl lg:text-2xl font-bold font-mono text-amber-300 tracking-tight">
-                        {shiftPaidBills.length}
+                        {currentRestaurant?.businessType === 'WEDDING_EVENT'
+                          ? (tables || []).filter((t) => t.status === 'WAITER_CALLED').length
+                          : shiftPaidBills.length}
                       </p>
                       <span className="text-[10px] font-mono text-slate-500 block">
-                        Paid invoices today
+                        {currentRestaurant?.businessType === 'WEDDING_EVENT' ? 'Open attendant calls' : 'Paid invoices today'}
                       </span>
                     </Card>
 
@@ -2659,15 +2677,27 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div className="p-3 bg-[#0c0e14] rounded-xl border border-[#1e232e]">
-                          <span className="text-[10px] text-slate-400 uppercase font-mono">Bar Sales</span>
-                          <p className="text-lg font-bold font-mono text-amber-400 mt-0.5">{formatCurrency(barSales, theme.currency)}</p>
-                          <span className="text-[10px] text-slate-400">{barOrders.length} drink tickets</span>
+                          <span className="text-[10px] text-slate-400 uppercase font-mono">
+                            {currentRestaurant?.businessType === 'WEDDING_EVENT' ? 'Bar Tickets' : 'Bar Sales'}
+                          </span>
+                          <p className="text-lg font-bold font-mono text-amber-400 mt-0.5">
+                            {currentRestaurant?.businessType === 'WEDDING_EVENT' ? barOrders.length : formatCurrency(barSales, theme.currency)}
+                          </p>
+                          <span className="text-[10px] text-slate-400">
+                            {currentRestaurant?.businessType === 'WEDDING_EVENT' ? 'Complimentary bar service' : `${barOrders.length} drink tickets`}
+                          </span>
                         </div>
 
                         <div className="p-3 bg-[#0c0e14] rounded-xl border border-[#1e232e]">
-                          <span className="text-[10px] text-slate-400 uppercase font-mono">Kitchen Food Sales</span>
-                          <p className="text-lg font-bold font-mono text-white mt-0.5">{formatCurrency(foodSales, theme.currency)}</p>
-                          <span className="text-[10px] text-slate-400">{foodOrders.length} food tickets</span>
+                          <span className="text-[10px] text-slate-400 uppercase font-mono">
+                            {currentRestaurant?.businessType === 'WEDDING_EVENT' ? 'Kitchen Tickets' : 'Kitchen Food Sales'}
+                          </span>
+                          <p className="text-lg font-bold font-mono text-white mt-0.5">
+                            {currentRestaurant?.businessType === 'WEDDING_EVENT' ? foodOrders.length : formatCurrency(foodSales, theme.currency)}
+                          </p>
+                          <span className="text-[10px] text-slate-400">
+                            {currentRestaurant?.businessType === 'WEDDING_EVENT' ? 'Complimentary food service' : `${foodOrders.length} food tickets`}
+                          </span>
                         </div>
 
                         <div className="p-3 bg-[#0c0e14] rounded-xl border border-[#1e232e]">

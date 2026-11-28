@@ -50,6 +50,7 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
   addToast,
 }) => {
   const { theme, updateThemeColor, setTheme } = useTheme();
+  const isWeddingCelebration = restaurant?.businessType === 'WEDDING_EVENT';
 
   // View state: 'editor' (full-width) or 'preview' (side-by-side)
   const [showLivePreview, setShowLivePreview] = useState(true);
@@ -359,24 +360,32 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
                   STOREFRONT IDENTITY & BRAND CORE
                 </h4>
               </div>
-              <span className="text-[10px] font-mono text-slate-400">Public Restaurant Info</span>
+              <span className="text-[10px] font-mono text-slate-400">
+                {isWeddingCelebration ? 'Public Celebration Info' : 'Public Restaurant Info'}
+              </span>
             </div>
 
             <div className="space-y-4">
               <Input
-                label="Restaurant Display Name *"
-                placeholder="e.g. THE START, Bistro Lumière"
+                label={isWeddingCelebration ? 'Celebration / Event Name *' : 'Restaurant Display Name *'}
+                placeholder={isWeddingCelebration ? "e.g. Luv & Kush, Aarav & Priya's Reception" : 'e.g. THE START, Bistro Lumière'}
                 value={theme.restaurantName || ''}
                 onChange={(e) => updateThemeColor('restaurantName', e.target.value)}
               />
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Cuisine / Tagline (Appears next to ★ 4.9 rating in customer header)
+                  {isWeddingCelebration
+                    ? 'Celebration Subtitle / Tagline'
+                    : 'Cuisine / Tagline (Appears next to ★ 4.9 rating in customer header)'}
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Gourmet Dining & Shisha Lounge, Wood-Fired Pizza & Craft Drinks"
+                  placeholder={
+                    isWeddingCelebration
+                      ? 'e.g. Complimentary Table Dining · Prepared Fresh for Your Table'
+                      : 'e.g. Gourmet Dining & Shisha Lounge, Wood-Fired Pizza & Craft Drinks'
+                  }
                   value={theme.tagline || ''}
                   onChange={(e) => updateThemeColor('tagline', e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-[#0b0d11] border border-white/[0.08] rounded-xl text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-emerald-500/50"
@@ -385,15 +394,23 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Operating Base Currency
+                  {isWeddingCelebration ? 'Guest Ordering Mode' : 'Operating Base Currency'}
                 </label>
                 <div className="px-3.5 py-2.5 bg-[#0b0d11] border border-white/[0.08] rounded-xl flex items-center justify-between">
                   <div className="flex items-center gap-2 text-xs font-medium text-slate-200">
-                    <span className="text-base">🇮🇳</span>
-                    <span>INR (₹) — Indian Rupee</span>
+                    <span className="text-base">{isWeddingCelebration ? '✨' : '🇮🇳'}</span>
+                    <span>
+                      {isWeddingCelebration
+                        ? 'Complimentary Celebration Dining (No Guest Pricing)'
+                        : 'INR (₹) — Indian Rupee'}
+                    </span>
                   </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                    Standard Currency
+                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                    isWeddingCelebration
+                      ? 'bg-amber-500/10 border-amber-500/25 text-amber-300'
+                      : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                  }`}>
+                    {isWeddingCelebration ? 'Wedding Mode' : 'Standard Currency'}
                   </span>
                 </div>
               </div>
@@ -411,7 +428,9 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
                   OFFICIAL MEDIA & DIGITAL ASSETS
                 </h4>
               </div>
-              <span className="text-[10px] font-mono text-slate-400">Logo Emblem & Cover Banner</span>
+              <span className="text-[10px] font-mono text-slate-400">
+                {isWeddingCelebration ? 'Celebration Crest & Banner' : 'Logo Emblem & Cover Banner'}
+              </span>
             </div>
 
             {/* Hidden Inputs */}
@@ -433,7 +452,7 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
             {/* 1. Official Logo Emblem */}
             <div className="space-y-2">
               <label className="block text-xs font-semibold text-slate-300">
-                Official Restaurant Logo Emblem
+                {isWeddingCelebration ? 'Celebration Crest / Emblem' : 'Official Restaurant Logo Emblem'}
               </label>
               <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-3.5 rounded-xl bg-[#0b0d11] border border-white/[0.06]">
                 <div className="w-16 h-16 rounded-2xl bg-[#12151b] border border-white/10 flex items-center justify-center overflow-hidden shrink-0 shadow-md">
@@ -446,7 +465,11 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
 
                 <div className="flex-1 min-w-0 space-y-1.5">
                   <p className="text-xs font-medium text-white truncate">
-                    {theme.logo ? 'Active Restaurant Logo' : 'No Logo Uploaded (Default Emblem Used)'}
+                    {theme.logo
+                      ? isWeddingCelebration
+                        ? 'Active Celebration Crest'
+                        : 'Active Restaurant Logo'
+                      : 'No Logo Uploaded (Default Emblem Used)'}
                   </p>
                   <p className="text-[11px] text-slate-400">
                     Recommended: Square format (PNG or JPEG, 200×200px+). Displays on header, standee, and receipts.
@@ -784,7 +807,139 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
             </div>
 
             {/* SIMULATOR 1: AUTHENTIC DINELY LIQUID-GLASS MOBILE CUSTOMER APP */}
-            {previewDevice === 'mobile' && (
+            {previewDevice === 'mobile' && isWeddingCelebration && (
+              <div className="w-full max-w-[370px] mx-auto rounded-[40px] bg-gradient-to-b from-[#FBF6EC] via-[#F4E8D2] to-[#EAD7B7] border-[3px] border-[#D4AF37]/45 shadow-2xl p-3 relative overflow-hidden text-[#241C14]">
+                {/* Ambient Champagne-Gold Glow */}
+                <div
+                  className="absolute -top-12 left-1/2 -translate-x-1/2 w-[280px] h-[280px] rounded-full blur-[70px] pointer-events-none opacity-75"
+                  style={{ background: 'radial-gradient(circle, rgba(212,175,55,0.4) 0%, transparent 70%)' }}
+                />
+
+                {/* iPhone Dynamic Island Notch */}
+                <div className="w-24 h-4 bg-[#241C14] rounded-full mx-auto relative z-20 mb-1" />
+
+                {/* Status Bar */}
+                <div className="flex items-center justify-between text-[10px] text-[#6E5B45] font-mono px-3 mb-2 relative z-20">
+                  <span>12:07</span>
+                  <span className="text-[9px]">5G · 100%</span>
+                </div>
+
+                {/* Royal Wedding Frosted Glass Header */}
+                <div className="relative z-10 px-4 py-4 rounded-3xl bg-white/60 backdrop-blur-xl border border-[#D4AF37]/40 shadow-[0_8px_24px_rgba(140,98,35,0.08)]">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/75 border border-[#D4AF37]/40 text-[9px] font-semibold uppercase tracking-wider text-[#6E5B45]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#B8860B]" />
+                      Table 01
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/75 border border-[#D4AF37]/40 text-[9px] text-[#241C14] font-medium">
+                      Switch Table
+                    </span>
+                  </div>
+                  <div className="text-center space-y-1">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#9A6715]">
+                      Royal Wedding Celebration
+                    </p>
+                    <h1 className="text-lg font-serif font-medium text-[#241C14] truncate">
+                      {theme.restaurantName || restaurant?.name || 'Celebration'}
+                    </h1>
+                    <p className="text-[10px] font-serif italic text-[#6E5B45] truncate">
+                      {theme.tagline || 'Complimentary Table Dining · Prepared Fresh for Your Table'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* 2-Column Frosted Quick-Action Dock */}
+                <div className="mt-2 bg-white/60 backdrop-blur-xl p-1 rounded-2xl border border-[#D4AF37]/35 grid grid-cols-2 gap-1 relative z-10 shadow-sm text-center">
+                  <div className="h-8 rounded-xl text-[10px] font-semibold flex items-center justify-center gap-1 text-[#241C14]">
+                    <PhoneCall className="w-3 h-3 text-[#9A6715] shrink-0" />
+                    <span>Call Attendant</span>
+                  </div>
+                  <div className="h-8 rounded-xl bg-[#D4AF37]/20 border border-[#B8860B]/40 text-[#8C5A10] text-[10px] font-semibold flex items-center justify-center gap-1">
+                    <Clock className="w-3 h-3 text-[#9A6715] shrink-0" />
+                    <span>Orders</span>
+                    <span className="px-1 rounded-full bg-[#9A6715] text-white text-[8px] font-bold">1</span>
+                  </div>
+                </div>
+
+                {/* Brushed-Gold Food / Bar / Hookah Switcher */}
+                <div className="mt-2.5 p-1 bg-white/60 backdrop-blur-xl rounded-2xl grid grid-cols-3 gap-1 border border-[#D4AF37]/35 text-xs font-medium relative z-10 shadow-sm">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTab('FOOD')}
+                    className={`h-8 rounded-xl transition-all flex items-center justify-center gap-1 font-bold text-[11px] ${
+                      previewTab === 'FOOD'
+                        ? 'bg-gradient-to-r from-[#9A6715] via-[#B8860B] to-[#9A6715] text-white shadow-sm'
+                        : 'text-[#6E5B45]'
+                    }`}
+                  >
+                    <Utensils className="w-3 h-3 shrink-0" />
+                    <span>Food</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTab('BAR')}
+                    className={`h-8 rounded-xl transition-all flex items-center justify-center gap-1 font-bold text-[11px] ${
+                      previewTab === 'BAR'
+                        ? 'bg-gradient-to-r from-[#9A6715] via-[#B8860B] to-[#9A6715] text-white shadow-sm'
+                        : 'text-[#6E5B45]'
+                    }`}
+                  >
+                    <Wine className="w-3 h-3 shrink-0" />
+                    <span>Bar</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTab('HOOKAH')}
+                    className={`h-8 rounded-xl transition-all flex items-center justify-center gap-1 font-bold text-[11px] ${
+                      previewTab === 'HOOKAH'
+                        ? 'bg-gradient-to-r from-[#9A6715] via-[#B8860B] to-[#9A6715] text-white shadow-sm'
+                        : 'text-[#6E5B45]'
+                    }`}
+                  >
+                    <Flame className="w-3 h-3 shrink-0" />
+                    <span>Hookah</span>
+                  </button>
+                </div>
+
+                {/* Wedding Menu Cards (Complimentary, No Prices) */}
+                <div className="mt-2.5 space-y-2 max-h-56 overflow-y-auto pr-0.5 relative z-10">
+                  {previewDishes.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-2.5 rounded-2xl bg-white/65 backdrop-blur-xl border border-[#D4AF37]/35 shadow-sm flex items-center justify-between gap-2.5"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <img
+                          src={item.image || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=120&auto=format&fit=crop&q=80'}
+                          alt={item.name}
+                          className="w-11 h-11 rounded-xl object-cover border border-[#D4AF37]/35 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <h4 className="text-xs font-serif font-bold text-[#241C14] truncate">{item.name}</h4>
+                          <p className="text-[10px] text-[#6E5B45] line-clamp-1 mt-0.5">{item.description}</p>
+                          <span className="text-[10px] font-serif italic text-[#9A6715] block mt-0.5">
+                            Complimentary
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-white bg-gradient-to-r from-[#9A6715] to-[#B8860B] shadow-sm shrink-0"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-2.5 p-2 rounded-xl bg-gradient-to-r from-[#9A6715] via-[#B8860B] to-[#9A6715] text-white flex items-center justify-between text-xs font-bold shadow-md relative z-10">
+                  <span className="text-[11px]">1 Item Selected</span>
+                  <span className="text-[11px]">View Order →</span>
+                </div>
+              </div>
+            )}
+
+            {previewDevice === 'mobile' && !isWeddingCelebration && (
               <div className="w-full max-w-[370px] mx-auto rounded-[40px] bg-[#07090D] border-[3px] border-white/20 shadow-2xl p-3 relative overflow-hidden text-[#F7F7F5] liquid-glass-viewport">
                 {/* Dynamic Ambient Radiant Amber Halo (Exact mirror of CustomerApp.tsx) */}
                 <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-[300px] h-[300px] rounded-full blur-[80px] bg-gradient-to-b from-amber-500/35 via-amber-400/20 to-transparent pointer-events-none opacity-80" />
