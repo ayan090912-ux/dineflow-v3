@@ -133,12 +133,16 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
   const [selectedCateringRestaurantId, setSelectedCateringRestaurantId] = useState<string>('');
 
   // Wedding Specific Setup Fields
+  const [weddingEventType, setWeddingEventType] = useState<'WEDDING' | 'EVENT'>('WEDDING');
   const [weddingName, setWeddingName] = useState('');
   const [weddingDate, setWeddingDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 14);
     return d.toISOString().split('T')[0];
   });
+  const [weddingStartTime, setWeddingStartTime] = useState('18:00');
+  const [weddingEndTime, setWeddingEndTime] = useState('23:30');
+  const [weddingServiceDays, setWeddingServiceDays] = useState<number>(1);
   const [weddingVenueName, setWeddingVenueName] = useState('');
   const [weddingVenueCity, setWeddingVenueCity] = useState('');
   const [weddingGuestCount, setWeddingGuestCount] = useState<number>(120);
@@ -377,46 +381,40 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
       setCurrentStep(2);
     } else if (currentStep === 2) {
       if (businessType === 'WEDDING_ORDERING') {
-        const isExisting = selectedCateringRestaurantId && selectedCateringRestaurantId !== 'NEW';
         if (!weddingName.trim()) {
-          setErrorMessage('Please enter the wedding or celebration event name (e.g. Julian & Clara\'s Reception).');
+          setErrorMessage(`Please enter the ${weddingEventType === 'WEDDING' ? 'wedding' : 'event'} name.`);
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
         if (!weddingDate) {
-          setErrorMessage('Please select the wedding reception date.');
+          setErrorMessage('Please select the start date.');
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
         if (!weddingVenueName.trim()) {
-          setErrorMessage('Please enter the banquet hall or reception venue name.');
+          setErrorMessage('Please enter the event location / venue.');
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
-        const phoneCheck = validatePhone(phone);
-        if (!phoneCheck.valid) {
-          setErrorMessage(phoneCheck.error || 'Please provide a valid owner contact phone number.');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          return;
-        }
-        if (!isExisting) {
-          if (!restaurantName.trim() && !weddingVenueName.trim()) {
-            setErrorMessage('Please enter your catering kitchen / venue name.');
+        if (phone.trim()) {
+          const phoneCheck = validatePhone(phone);
+          if (!phoneCheck.valid) {
+            setErrorMessage(phoneCheck.error || 'Please provide a valid contact phone number.');
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
           }
-          if (!restaurantName.trim() && weddingVenueName.trim()) {
-            setRestaurantName(weddingVenueName.trim());
-          }
-          if (!city.trim() && weddingVenueCity.trim()) {
-            setCity(weddingVenueCity.trim());
-          }
-          if (!country.trim()) {
-            setCountry('India');
-          }
-          if (!address.trim() && weddingVenueName.trim()) {
-            setAddress(weddingVenueName.trim());
-          }
+        }
+        if (!restaurantName.trim()) {
+          setRestaurantName(weddingName.trim());
+        }
+        if (!city.trim()) {
+          setCity(weddingVenueCity.trim() || weddingVenueName.trim());
+        }
+        if (!country.trim()) {
+          setCountry('India');
+        }
+        if (!address.trim()) {
+          setAddress(weddingVenueName.trim());
         }
         setCurrentStep(3);
       } else {
@@ -483,10 +481,11 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
 
       // INTEGRATED WEDDING ORDERING SETUP SUBMISSION
       if (businessType === 'WEDDING_ORDERING') {
-        const weddingBizName = weddingName.trim() || restaurantName.trim() || 'Wedding & Event Banquet';
-        const venueAddress = [address, city, state, country, postalCode ? `PIN: ${postalCode}` : ''].filter(Boolean).join(', ') ||
-          `${weddingVenueName.trim()}, ${weddingVenueCity.trim() || city.trim() || 'Bengaluru'}`;
+        const weddingBizName = weddingName.trim() || restaurantName.trim() || (weddingEventType === 'WEDDING' ? 'Wedding Celebration' : 'Corporate Event');
+        const venueAddress = weddingVenueName.trim() || [address, city, state, country].filter(Boolean).join(', ') || 'Event Venue';
         const finalTableCount = Math.max(1, weddingTableCount || 15);
+        const effDays = Math.max(1, Number(weddingServiceDays) || 1);
+        const contactPhone = phone.trim() || '9999999999';
         const cateringRestId = (selectedCateringRestaurantId && selectedCateringRestaurantId !== 'NEW') ? selectedCateringRestaurantId : undefined;
 
         // Provision the dedicated Wedding & Events business record
@@ -499,12 +498,12 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
           hasWaiter: true,
           tableCount: finalTableCount,
           address: venueAddress,
-          phone: phone.trim(),
+          phone: contactPhone,
           email: user.email,
           ownerName: user.name || user.firstName || user.email.split('@')[0],
           ownerEmail: user.email,
           ownerUid: user.id || (user as any).uid || (user as any).googleUid,
-          enabledModules: ['weddings', 'kitchen', 'bar', 'hookah', 'tables', 'billing'],
+          enabledModules: ['weddings', 'kitchen', 'bar', 'hookah', 'tables'],
         });
 
         await api.submitRestaurantLaunch({
@@ -516,33 +515,69 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
           hasKitchen: true,
           hasWaiter: true,
           hasInventory: true,
-          hasBilling: true,
-          enabledModules: ['weddings', 'kitchen', 'bar', 'hookah', 'tables', 'billing'],
+          hasBilling: false,
+          enabledModules: ['weddings', 'kitchen', 'bar', 'hookah', 'tables'],
           address: venueAddress,
           locality,
-          city: weddingVenueCity.trim() || city.trim() || 'Bengaluru',
+          city: weddingVenueCity.trim() || city.trim() || 'Local',
           state,
           country: country.trim() || 'India',
           postalCode,
           latitude,
           longitude,
           placeId,
-          phone: phone.trim(),
+          phone: contactPhone,
           email: user.email,
           tables: { indoor: finalTableCount, outdoor: 0, vip: 0 },
           totalTablesCount: finalTableCount,
         });
 
+        // Create the initial event directly so it is ready on the dashboard
+        try {
+          let endDateStr = weddingDate;
+          if (effDays > 1 && weddingDate) {
+            const d = new Date(`${weddingDate}T00:00:00`);
+            if (!isNaN(d.getTime())) {
+              d.setDate(d.getDate() + effDays - 1);
+              endDateStr = d.toISOString().split('T')[0];
+            }
+          }
+          await api.createEvent(
+            {
+              title: weddingBizName,
+              coupleNames: weddingBizName,
+              eventType: weddingEventType,
+              eventDate: weddingDate,
+              endDate: endDateStr,
+              startTime: weddingStartTime || '18:00',
+              endTime: weddingEndTime || '23:30',
+              timezone: 'Asia/Kolkata',
+              serviceDays: effDays,
+              venueName: venueAddress,
+              estimatedGuestCount: Number(weddingGuestCount) || 120,
+              tableCount: finalTableCount,
+              status: 'ACTIVE',
+              isOrderingOpen: true,
+              hasFood: true,
+              hasBar: enableBar !== false,
+              hasHookah: true,
+              hasTableAssistance: true,
+              notes: weddingCateringNotes.trim(),
+            },
+            createdWeddingBiz.id
+          );
+        } catch {}
+
         // Submit the persistent wedding setup request for Platform Admin review
         await api.submitWeddingRequest({
           applicantName: user.name || user.firstName || user.email.split('@')[0],
           applicantEmail: user.email,
-          applicantPhone: phone.trim(),
-          weddingName: weddingName.trim() || weddingBizName,
-          eventType: 'WEDDING',
+          applicantPhone: contactPhone,
+          weddingName: weddingBizName,
+          eventType: weddingEventType,
           eventDate: weddingDate,
-          venueName: weddingVenueName.trim() || weddingBizName,
-          venueCity: weddingVenueCity.trim() || city.trim() || 'Bengaluru',
+          venueName: venueAddress,
+          venueCity: weddingVenueCity.trim() || city.trim() || 'Local',
           estimatedGuestCount: Number(weddingGuestCount) || 120,
           cateringRestaurantId: cateringRestId || createdWeddingBiz.id,
           cateringNotes: weddingCateringNotes.trim(),
@@ -888,165 +923,105 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
               </div>
             )}
 
-            {/* STEP 2: BUSINESS DETAILS & LOCATION (OR WEDDING ORDERING REQUIREMENTS) */}
+            {/* STEP 2: SIMPLE WEDDING OR EVENT SETUP */}
             {currentStep === 2 && businessType === 'WEDDING_ORDERING' ? (
-              <div className="space-y-6">
+              <div className="space-y-5">
                 <div className="space-y-1.5">
                   <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">
-                    Banquet & catering setup
+                    Wedding or Event Setup
                   </h1>
                   <p className="text-sm text-slate-400">
-                    Connect a catering kitchen and enter event details for guest table QR ordering.
+                    Choose Wedding or Event, then enter location, time, duration, tables, and guests.
                   </p>
                 </div>
 
-                {/* Fulfilling Restaurant / Kitchen Selection */}
-                <div className="p-4 bg-[#0b0d12] rounded-xl border border-[#1d222d] space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-white">Fulfilling Catering Kitchen *</label>
-                    <span className="text-[11px] text-slate-500">Required</span>
-                  </div>
-                  <p className="text-xs text-slate-400">
-                    Select an existing restaurant or register a catering kitchen to receive banquet orders.
-                  </p>
-
-                  {ownerRestaurants.length > 0 ? (
-                    <div className="space-y-2 pt-1">
-                      {ownerRestaurants.map((r) => {
-                        const isChosen = selectedCateringRestaurantId === r.id;
-                        return (
-                          <div
-                            key={r.id}
-                            onClick={() => {
-                              setSelectedCateringRestaurantId(r.id);
-                              if (r.address) {
-                                const parts = r.address.split(',');
-                                if (!weddingVenueCity && parts.length > 1) {
-                                  setWeddingVenueCity(parts[parts.length - 2].trim());
-                                }
-                              }
-                            }}
-                            className={`p-3.5 rounded-lg border cursor-pointer transition-colors flex items-center justify-between ${
-                              isChosen
-                                ? 'bg-[#161a24] border-white text-white'
-                                : 'bg-[#101319] border-[#232836] text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className={`p-2 rounded-lg border ${isChosen ? 'bg-white text-slate-950 border-white' : 'bg-[#151922] border-[#232836] text-slate-400'}`}>
-                                <UtensilsCrossed className="w-4 h-4" />
-                              </div>
-                              <div>
-                                <h4 className="text-xs font-semibold text-white">{r.name}</h4>
-                                <p className="text-[11px] text-slate-400 truncate max-w-sm">{r.address || 'Active Restaurant'}</p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2.5">
-                              <span className="text-[11px] text-slate-400">
-                                {r.isApproved || r.lifecycleStatus === 'LIVE' ? 'Active' : 'Pending'}
-                              </span>
-                              <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                                isChosen ? 'border-white bg-white text-slate-950' : 'border-slate-700'
-                              }`}>
-                                {isChosen && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-
-                      <div
-                        onClick={() => setSelectedCateringRestaurantId('NEW')}
-                        className={`p-3 rounded-lg border cursor-pointer transition-colors flex items-center justify-between ${
-                          selectedCateringRestaurantId === 'NEW'
-                            ? 'bg-[#161a24] border-white text-white'
-                            : 'bg-[#0b0d12] border-dashed border-[#232836] text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        <span className="text-xs font-medium">+ Register a new catering kitchen</span>
-                        {selectedCateringRestaurantId === 'NEW' && <Check className="w-3.5 h-3.5 text-white" />}
+                {/* 1. Wedding vs Event Selector */}
+                <div className="p-4 bg-[#0b0d12] rounded-xl border border-[#1d222d] space-y-2.5">
+                  <label className="text-xs font-semibold text-white block">1. Is this a Wedding or a Professional Event? *</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setWeddingEventType('WEDDING')}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        weddingEventType === 'WEDDING'
+                          ? 'bg-amber-500/15 border-amber-500/50 text-white'
+                          : 'bg-[#101319] border-[#232836] text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-bold">💍 Wedding</span>
+                        {weddingEventType === 'WEDDING' && (
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Selected</span>
+                        )}
                       </div>
-                    </div>
-                  ) : (
-                    <div className="p-3.5 bg-[#121620] border border-[#232836] rounded-lg text-xs text-slate-300 space-y-1">
-                      <p className="font-medium flex items-center gap-1.5 text-white">
-                        <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" /> Catering kitchen required
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        Festive wedding guest ordering dashboard.
                       </p>
-                      <p className="text-[11px] text-slate-400">
-                        Enter your catering venue details below to configure the kitchen terminal for this event.
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setWeddingEventType('EVENT')}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        weddingEventType === 'EVENT'
+                          ? 'bg-indigo-500/15 border-indigo-500/50 text-white'
+                          : 'bg-[#101319] border-[#232836] text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-bold">💼 Professional Event</span>
+                        {weddingEventType === 'EVENT' && (
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Selected</span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        Clean corporate & executive guest dashboard.
                       </p>
-                    </div>
-                  )}
+                    </button>
+                  </div>
                 </div>
 
-                {/* If registering new catering kitchen profile */}
-                {(selectedCateringRestaurantId === 'NEW' || ownerRestaurants.length === 0) && (
-                  <div className="space-y-4 p-4 bg-[#0b0d12] rounded-xl border border-[#1d222d]">
-                    <h4 className="text-xs font-semibold text-white">Catering Kitchen Details</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-slate-300">Kitchen / Restaurant Name *</label>
-                        <input
-                          type="text"
-                          placeholder="e.g. Royal Banquet Caterers"
-                          value={restaurantName}
-                          onChange={(e) => setRestaurantName(e.target.value)}
-                          className={inputClass}
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-slate-300">Kitchen Phone *</label>
-                        <input
-                          type="tel"
-                          placeholder="+91 98765 43210"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          className={inputClass}
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-slate-300">Street Address *</label>
-                        <input
-                          type="text"
-                          placeholder="123 Culinary Boulevard"
-                          value={address}
-                          onChange={(e) => setAddress(e.target.value)}
-                          className={inputClass}
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-slate-300">City *</label>
-                        <input
-                          type="text"
-                          placeholder="e.g. Bengaluru"
-                          value={city}
-                          onChange={(e) => setCity(e.target.value)}
-                          className={inputClass}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Wedding Event Parameters */}
+                {/* 2. Name, Location, Time, Duration, Tables & Guests */}
                 <div className="space-y-4 p-4 bg-[#0b0d12] rounded-xl border border-[#1d222d]">
-                  <h4 className="text-xs font-semibold text-white">Event Details</h4>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-300">
+                      {weddingEventType === 'WEDDING' ? 'Wedding Name *' : 'Event Name *'}
+                    </label>
+                    <input
+                      type="text"
+                      placeholder={weddingEventType === 'WEDDING' ? "e.g. Aarav & Priya's Wedding" : 'e.g. Annual Tech Summit 2026'}
+                      value={weddingName}
+                      onChange={(e) => setWeddingName(e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-slate-300">Event Name *</label>
+                      <label className="text-xs font-medium text-slate-300">Location / Venue *</label>
                       <input
                         type="text"
-                        placeholder="e.g. Julian & Clara's Reception"
-                        value={weddingName}
-                        onChange={(e) => setWeddingName(e.target.value)}
+                        placeholder="e.g. Royal Orchid Lawns, Bengaluru"
+                        value={weddingVenueName}
+                        onChange={(e) => setWeddingVenueName(e.target.value)}
                         className={inputClass}
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-slate-300">Event Date *</label>
+                      <label className="text-xs font-medium text-slate-300">Contact Phone (Optional)</label>
+                      <input
+                        type="tel"
+                        placeholder="+91 98765 43210"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="space-y-1.5 col-span-2 sm:col-span-1">
+                      <label className="text-xs font-medium text-slate-300">Start Date *</label>
                       <input
                         type="date"
                         value={weddingDate}
@@ -1054,45 +1029,44 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                         className={inputClass}
                       />
                     </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-slate-300">Banquet Venue / Hall *</label>
+                      <label className="text-xs font-medium text-slate-300">Start Time</label>
                       <input
-                        type="text"
-                        placeholder="e.g. The Grand Glasshouse Atrium"
-                        value={weddingVenueName}
-                        onChange={(e) => setWeddingVenueName(e.target.value)}
+                        type="time"
+                        value={weddingStartTime}
+                        onChange={(e) => setWeddingStartTime(e.target.value)}
                         className={inputClass}
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-slate-300">Venue City / Area *</label>
+                      <label className="text-xs font-medium text-slate-300">End Time</label>
                       <input
-                        type="text"
-                        placeholder="e.g. Bengaluru, Karnataka"
-                        value={weddingVenueCity}
-                        onChange={(e) => setWeddingVenueCity(e.target.value)}
+                        type="time"
+                        value={weddingEndTime}
+                        onChange={(e) => setWeddingEndTime(e.target.value)}
                         className={inputClass}
                       />
                     </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-slate-300">Estimated Guest Count</label>
+                      <label className="text-xs font-medium text-slate-300">Duration (Days) *</label>
                       <input
                         type="number"
-                        min={10}
-                        max={2000}
-                        value={weddingGuestCount}
-                        onChange={(e) => setWeddingGuestCount(Math.max(1, parseInt(e.target.value) || 100))}
+                        min={1}
+                        max={30}
+                        value={weddingServiceDays}
+                        onChange={(e) => setWeddingServiceDays(Math.max(1, Math.min(30, parseInt(e.target.value) || 1)))}
                         className={inputClass}
                       />
                     </div>
+                  </div>
+
+                  <p className="text-[11px] text-amber-300/80">
+                    Event & guest QR ordering will stay active for <strong>{weddingServiceDays} {weddingServiceDays === 1 ? 'day' : 'days'}</strong> and automatically vanish afterwards.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-slate-300">Banquet Tables Count *</label>
+                      <label className="text-xs font-medium text-slate-300">Number of Tables *</label>
                       <input
                         type="number"
                         min={1}
@@ -1102,31 +1076,18 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                         className={inputClass}
                       />
                     </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-300">Catering & Dietary Notes</label>
-                    <textarea
-                      rows={2}
-                      placeholder="e.g. 3-course plated service, craft mocktail bar, allergen-aware kitchen."
-                      value={weddingCateringNotes}
-                      onChange={(e) => setWeddingCateringNotes(e.target.value)}
-                      className={inputClass}
-                    />
-                  </div>
-
-                  {ownerRestaurants.length > 0 && selectedCateringRestaurantId !== 'NEW' && (
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-slate-300">Owner Contact Phone *</label>
+                      <label className="text-xs font-medium text-slate-300">Estimated Guests</label>
                       <input
-                        type="tel"
-                        placeholder="+91 98765 43210"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
+                        type="number"
+                        min={10}
+                        max={5000}
+                        value={weddingGuestCount}
+                        onChange={(e) => setWeddingGuestCount(Math.max(1, parseInt(e.target.value) || 100))}
                         className={inputClass}
                       />
                     </div>
-                  )}
+                  </div>
                 </div>
               </div>
             ) : currentStep === 2 ? (
