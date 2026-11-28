@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Allow: /weddings
+Disallow: /api/
+Disallow: /__/
+Disallow: /platform
+Disallow: /staff/
+Disallow: /kitchen
+Disallow: /waiter
+Disallow: /bar
+Disallow: /hookah
+Disallow: /delivery
+
+Sitemap: https://dinely.food/sitemap.xml
