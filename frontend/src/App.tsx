@@ -798,7 +798,7 @@ function AppContent() {
                 r === 'CHEF' || r === 'KITCHEN' || r === 'COOK' ? '/weddings/dashboard?tab=kitchen' :
                 r === 'BAR' || r === 'BARTENDER' ? '/weddings/dashboard?tab=bar' :
                 r === 'HOOKAH' || r === 'SHISHA' ? '/weddings/dashboard?tab=hookah' :
-                r === 'WAITER' || r === 'RUNNER' ? '/weddings/dashboard?tab=runner' :
+                r === 'WAITER' || r === 'RUNNER' ? '/weddings/dashboard?tab=waiter' :
                 '/weddings/dashboard'
               );
               navigateTo(target);
@@ -824,7 +824,7 @@ function AppContent() {
                   r === 'CHEF' || r === 'KITCHEN' || r === 'COOK' ? '/weddings/dashboard?tab=kitchen' :
                   r === 'BAR' || r === 'BARTENDER' ? '/weddings/dashboard?tab=bar' :
                   r === 'HOOKAH' || r === 'SHISHA' ? '/weddings/dashboard?tab=hookah' :
-                  r === 'WAITER' || r === 'RUNNER' ? '/weddings/dashboard?tab=runner' :
+                  r === 'WAITER' || r === 'RUNNER' ? '/weddings/dashboard?tab=waiter' :
                   '/weddings/dashboard'
                 );
                 navigateTo(target);
@@ -834,9 +834,8 @@ function AppContent() {
         }
 
         return (
-          <WeddingEventPortal
+          <RestaurantApp
             activeRestaurant={resolvedTenant}
-            currentUser={currentUser}
             onLogout={() => handleLogout('/weddings/login')}
             onNavigate={navigateTo}
           />
@@ -1667,7 +1666,7 @@ function AppContent() {
               r === 'CHEF' || r === 'KITCHEN' || r === 'COOK' ? '/weddings/dashboard?tab=kitchen' :
               r === 'BAR' || r === 'BARTENDER' ? '/weddings/dashboard?tab=bar' :
               r === 'HOOKAH' || r === 'SHISHA' ? '/weddings/dashboard?tab=hookah' :
-              r === 'WAITER' || r === 'RUNNER' ? '/weddings/dashboard?tab=runner' :
+              r === 'WAITER' || r === 'RUNNER' ? '/weddings/dashboard?tab=waiter' :
               '/weddings/dashboard'
             );
             navigateTo(target);
@@ -1851,9 +1850,8 @@ function AppContent() {
         );
       }
       return (
-        <WeddingEventPortal
+        <RestaurantApp
           activeRestaurant={currentRestaurant}
-          currentUser={currentUser}
           onLogout={() => handleLogout('/weddings/login')}
           onNavigate={navigateTo}
         />
@@ -1869,9 +1867,8 @@ function AppContent() {
     ) {
       if (currentUser) {
         return (
-          <WeddingEventPortal
+          <RestaurantApp
             activeRestaurant={currentRestaurant}
-            currentUser={currentUser}
             onLogout={() => handleLogout('/weddings/login')}
             onNavigate={navigateTo}
           />

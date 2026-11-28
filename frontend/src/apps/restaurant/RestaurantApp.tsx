@@ -153,7 +153,7 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
       if (tabParam === 'kitchen') return 'kitchen';
       if (tabParam === 'bar') return 'bar';
       if (tabParam === 'hookah' || tabParam === 'shisha') return 'hookah';
-      if (tabParam === 'waiter') return 'waiter';
+      if (tabParam === 'waiter' || tabParam === 'runner') return 'waiter';
       if (tabParam === 'delivery') return 'delivery';
       if (tabParam === 'inventory') return 'inventory';
       if (tabParam === 'billing') return 'billing';
@@ -163,11 +163,6 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
       if (tabParam === 'workspace_settings' || tabParam === 'settings') return 'workspace_settings';
 
       const p = window.location.pathname.toLowerCase();
-      if (p.includes('/weddings') || p.includes('/wedding')) {
-        if (onNavigate) onNavigate('/weddings/dashboard');
-        else window.location.href = '/weddings/dashboard';
-        return 'dashboard';
-      }
       if (p.includes('/menu')) return 'menu';
       if (p.includes('/floorplan') || p.includes('/tables')) return 'tables';
       if (p.includes('/staff') || p.includes('/employees')) return 'staff';
@@ -1324,7 +1319,7 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
         addToast('error', 'Validation Failed', 'Dish/Item name is required.');
         return;
       }
-      if (!newItem.price || !newItem.price.toString().trim()) {
+      if (currentRestaurant?.businessType !== 'WEDDING_EVENT' && (!newItem.price || !newItem.price.toString().trim())) {
         addToast('error', 'Validation Failed', 'Price is required.');
         return;
       }
@@ -2144,6 +2139,7 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
               const hasBillingModule = isModuleEnabled(currentRestaurant, 'billing');
               const hasTablesModule = isModuleEnabled(currentRestaurant, 'tables');
               const isFoodCart = currentRestaurant?.businessType === 'FOOD_CART' || currentRestaurant?.businessType === 'FOOD_TRUCK';
+              const isWeddingEventMode = currentRestaurant?.businessType === 'WEDDING_EVENT';
 
               const sections = [
                 {
@@ -2151,17 +2147,19 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
                   items: [
                     { id: 'dashboard', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
                     ...(hasWaiterModule
-                      ? [{ id: 'waiter', label: 'Waiter Terminal', icon: <PhoneCall className="w-4 h-4 text-amber-400" />, badge: 'LIVE' }]
+                      ? [{ id: 'waiter', label: isWeddingEventMode ? 'Waiter / Runner' : 'Waiter Terminal', icon: <PhoneCall className="w-4 h-4 text-amber-400" />, badge: 'LIVE' }]
+                      : []),
+                    ...(!isWeddingEventMode
+                      ? [{
+                          id: 'delivery',
+                          label: 'Delivery Terminal',
+                          icon: <Truck className="w-4 h-4 text-emerald-400" />,
+                          badge: orders.filter((o) => (o.orderType === 'DELIVERY' || o.tableNumber === 'DELIVERY') && o.status === 'PENDING_DELIVERY').length || undefined,
+                        }]
                       : []),
                     {
-                      id: 'delivery',
-                      label: 'Delivery Terminal',
-                      icon: <Truck className="w-4 h-4 text-emerald-400" />,
-                      badge: orders.filter((o) => (o.orderType === 'DELIVERY' || o.tableNumber === 'DELIVERY') && o.status === 'PENDING_DELIVERY').length || undefined,
-                    },
-                    {
                       id: 'orders',
-                      label: 'POS Orders',
+                      label: isWeddingEventMode ? 'Live Orders' : 'POS Orders',
                       icon: <ShoppingBag className="w-4 h-4" />,
                       badge: orders.filter((o) => o.status !== 'COMPLETED').length || undefined,
                     },
@@ -2190,7 +2188,7 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
                     ...(hasHookahModule
                       ? [{ id: 'hookah', label: 'Hookah Terminal', icon: <Flame className="w-4 h-4 text-amber-400" />, badge: 'HOOKAH' }]
                       : []),
-                    ...(hasInventoryModule
+                    ...(hasInventoryModule && !isWeddingEventMode
                       ? [{ id: 'inventory', label: 'Inventory Stock', icon: <Package className="w-4 h-4" /> }]
                       : []),
                   ],
@@ -2198,17 +2196,19 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
                 {
                   title: 'Management',
                   items: [
-                    ...(hasBillingModule
+                    ...(hasBillingModule && !isWeddingEventMode
                       ? [{ id: 'billing', label: 'Billing & Invoices', icon: <Receipt className="w-4 h-4 text-emerald-400" /> }]
                       : []),
-                    { id: 'menu', label: 'Menu & Pricing', icon: <UtensilsCrossed className="w-4 h-4" /> },
+                    { id: 'menu', label: isWeddingEventMode ? 'Menu (No Prices)' : 'Menu & Pricing', icon: <UtensilsCrossed className="w-4 h-4" /> },
                     { id: 'staff', label: 'Staff & Shifts', icon: <Users className="w-4 h-4" /> },
-                    {
-                      id: 'day_management',
-                      label: 'Day Management',
-                      icon: <RotateCcw className="w-4 h-4 text-amber-400" />,
-                      badge: currentBusinessDay?.status === 'OPEN' ? 'OPEN' : 'CLOSED',
-                    },
+                    ...(!isWeddingEventMode
+                      ? [{
+                          id: 'day_management',
+                          label: 'Day Management',
+                          icon: <RotateCcw className="w-4 h-4 text-amber-400" />,
+                          badge: currentBusinessDay?.status === 'OPEN' ? 'OPEN' : 'CLOSED',
+                        }]
+                      : []),
                     { id: 'theme', label: 'Branding & Theme', icon: <Palette className="w-4 h-4" /> },
                     { id: 'workspace_settings', label: 'Terminals & Setup', icon: <Layers className="w-4 h-4 text-rose-400" /> },
                   ],
@@ -3945,7 +3945,9 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
                           </div>
                           {item.brand && <p className="text-[10px] text-amber-400 font-mono mt-0.5">{item.brand}</p>}
                         </div>
-                        <span className="font-mono font-bold text-white text-base tracking-tight shrink-0">{formatCurrency(item.price, theme.currency || 'INR (₹)')}</span>
+                        {currentRestaurant?.businessType !== 'WEDDING_EVENT' && (
+                          <span className="font-mono font-bold text-white text-base tracking-tight shrink-0">{formatCurrency(item.price, theme.currency || 'INR (₹)')}</span>
+                        )}
                       </div>
                       <p className="text-xs text-slate-400 mt-1 line-clamp-2">{item.description}</p>
                     </div>
@@ -5617,13 +5619,15 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
               </select>
             </div>
 
-            <Input
-              label={`Price (${getCurrencySymbol(theme.currency || 'INR (₹)')} ${getCurrencySymbol(theme.currency || 'INR (₹)') === '₹' ? 'INR' : ''}) *`}
-              type="number"
-              placeholder="250.00"
-              value={newItem.price}
-              onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
-            />
+            {currentRestaurant?.businessType !== 'WEDDING_EVENT' && (
+              <Input
+                label={`Price (${getCurrencySymbol(theme.currency || 'INR (₹)')} ${getCurrencySymbol(theme.currency || 'INR (₹)') === '₹' ? 'INR' : ''}) *`}
+                type="number"
+                placeholder="250.00"
+                value={newItem.price}
+                onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
+              />
+            )}
           </div>
 
           {menuCatalogMode === 'FOOD' && (
@@ -5788,12 +5792,14 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
                 </select>
               </div>
 
-              <Input
-                label={`Price (${getCurrencySymbol(theme.currency || 'INR (₹)')} ${getCurrencySymbol(theme.currency || 'INR (₹)') === '₹' ? 'INR' : ''}) *`}
-                type="number"
-                value={editingItem.price !== undefined ? editingItem.price.toString() : ''}
-                onChange={(e) => setEditingItem({ ...editingItem, price: parseFloat(e.target.value) || 0 })}
-              />
+              {currentRestaurant?.businessType !== 'WEDDING_EVENT' && (
+                <Input
+                  label={`Price (${getCurrencySymbol(theme.currency || 'INR (₹)')} ${getCurrencySymbol(theme.currency || 'INR (₹)') === '₹' ? 'INR' : ''}) *`}
+                  type="number"
+                  value={editingItem.price !== undefined ? editingItem.price.toString() : ''}
+                  onChange={(e) => setEditingItem({ ...editingItem, price: parseFloat(e.target.value) || 0 })}
+                />
+              )}
             </div>
 
             <div className="space-y-1.5">
