@@ -125,7 +125,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
       if (p.includes('/billing')) return 'billing';
       if (p.includes('/settings') || p.includes('/setup') || p.includes('/terminals')) return 'workspace_settings';
     }
-    return 'command_center';
+    return 'orders';
   });
 
   // Sync tab with URL
@@ -436,17 +436,13 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
     setIsItemModalOpen(true);
   };
 
-  // Save Event Menu Item
+  // Save Event Menu Item (strictly zero-price for Wedding/Event catering)
   const handleSaveMenuItem = async () => {
     if (!itemFormData.name.trim()) {
       addToast('error', 'Validation Error', 'Dish or beverage name is required.');
       return;
     }
-    const parsedPrice = parseFloat(String(itemFormData.price)) || 250;
-    if (parsedPrice <= 0) {
-      addToast('error', 'Validation Error', 'Item price must be greater than zero.');
-      return;
-    }
+    const parsedPrice = 0;
     setIsSavingItem(true);
     try {
       if (editingItem) {
@@ -596,7 +592,15 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
   }, [menuItems, menuStationFilter, menuSearchQuery]);
 
   return (
-    <div className="min-h-screen bg-[#0b0d13] text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#07080b] text-[#f5f5f7] flex flex-col font-sans relative overflow-x-hidden antialiased">
+      {/* Apple Liquid Glass Ambient Mesh Depth */}
+      <div
+        className="pointer-events-none fixed inset-0 z-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 65% 45% at 18% 8%, rgba(59,130,246,0.18), transparent 65%), radial-gradient(ellipse 50% 40% at 85% 15%, rgba(245,158,11,0.12), transparent 65%), radial-gradient(ellipse 55% 45% at 50% 92%, rgba(139,92,246,0.12), transparent 65%)',
+        }}
+      />
       {/* ========================================================================= */}
       {/* TOAST ALERTS */}
       {/* ========================================================================= */}
@@ -630,9 +634,9 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
       </div>
 
       {/* ========================================================================= */}
-      {/* EVENT PORTAL TOP BAR (DISTINCT PRODUCT HEADER) */}
+      {/* EVENT PORTAL TOP BAR (APPLE LIQUID GLASS) */}
       {/* ========================================================================= */}
-      <header className="h-16 bg-[#10131c] border-b border-[#1f2433] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-40 shadow-md">
+      <header className="h-16 bg-[#0a0b0f]/60 backdrop-blur-2xl backdrop-saturate-150 border-b border-white/[0.09] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-40 shadow-[inset_0_-1px_0_rgba(255,255,255,0.04)]">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-bold shadow-md shadow-amber-500/20">
             <Sparkles className="w-5 h-5 text-slate-950" />
@@ -741,48 +745,43 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
       </header>
 
       {/* ========================================================================= */}
-      {/* MAIN CONTAINER: SIDEBAR + CONTENT VIEW */}
+      {/* MAIN CONTAINER: GLASS SIDEBAR + CONTENT VIEW */}
       {/* ========================================================================= */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="relative z-10 flex-1 flex overflow-hidden">
         {/* Navigation Sidebar */}
-        <aside className="w-64 bg-[#0d1017] border-r border-[#191e2b] flex flex-col justify-between shrink-0 hidden lg:flex">
+        <aside className="w-64 bg-white/[0.025] backdrop-blur-2xl backdrop-saturate-150 border-r border-white/[0.08] flex flex-col justify-between shrink-0 hidden lg:flex">
           <div className="p-4 space-y-6 overflow-y-auto">
-            {/* Operations */}
+            {/* Event Workspace */}
             <div>
-              <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">
-                Operations
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40 px-3 mb-2">
+                Event Workspace
               </p>
               <nav className="space-y-1">
                 <button
-                  onClick={() => setActiveTab('command_center')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
-                    activeTab === 'command_center'
-                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
+                  onClick={() => setActiveTab('orders')}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
+                    activeTab === 'orders'
+                      ? 'bg-[#3b82f6]/20 text-white border border-[#3b82f6]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
-                  <Sparkles className="w-4 h-4 text-amber-400" />
-                  <span>Overview & Events</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('day_management')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
-                    activeTab === 'day_management'
-                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
-                  }`}
-                >
-                  <Clock className="w-4 h-4 text-amber-400" />
-                  <span>Schedule & Days</span>
+                  <div className="flex items-center gap-3">
+                    <ShoppingBag className="w-4 h-4 text-[#60a5fa]" />
+                    <span>Live Orders</span>
+                  </div>
+                  {eventOrders.length > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#3b82f6]/25 text-blue-200 text-[10px] font-semibold">
+                      {eventOrders.length}
+                    </span>
+                  )}
                 </button>
 
                 <button
                   onClick={() => setActiveTab('tables')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
                     activeTab === 'tables'
-                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
+                      ? 'bg-[#3b82f6]/20 text-white border border-[#3b82f6]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
                   <Grid className="w-4 h-4 text-emerald-400" />
@@ -791,49 +790,42 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
 
                 <button
                   onClick={() => setActiveTab('menu')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
                     activeTab === 'menu'
-                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
+                      ? 'bg-[#3b82f6]/20 text-white border border-[#3b82f6]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
                   <UtensilsCrossed className="w-4 h-4 text-amber-400" />
-                  <span>Menu & Items</span>
+                  <span>Menu (No Prices)</span>
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('orders')}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
-                    activeTab === 'orders'
-                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
+                  onClick={() => setActiveTab('command_center')}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
+                    activeTab === 'command_center'
+                      ? 'bg-[#3b82f6]/20 text-white border border-[#3b82f6]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <ShoppingBag className="w-4 h-4 text-amber-400" />
-                    <span>Live Orders</span>
-                  </div>
-                  {eventOrders.length > 0 && (
-                    <span className="w-5 h-5 rounded-full bg-[#181c2b] text-amber-300 text-[10px] font-mono flex items-center justify-center border border-amber-500/30">
-                      {eventOrders.length}
-                    </span>
-                  )}
+                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  <span>Events & Setup</span>
                 </button>
               </nav>
             </div>
 
-            {/* Select Terminal */}
+            {/* Select & Add Terminals */}
             <div>
-              <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">
-                Select Terminal
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40 px-3 mb-2">
+                Terminals
               </p>
               <nav className="space-y-1">
                 <button
                   onClick={() => setActiveTab('kitchen')}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
                     activeTab === 'kitchen'
-                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
+                      ? 'bg-emerald-500/20 text-white border border-emerald-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -849,10 +841,10 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
 
                 <button
                   onClick={() => setActiveTab('runner')}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
                     activeTab === 'runner'
-                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
+                      ? 'bg-emerald-500/20 text-white border border-emerald-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -868,10 +860,10 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
 
                 <button
                   onClick={() => setActiveTab('assistance')}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
                     activeTab === 'assistance'
-                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
+                      ? 'bg-amber-500/20 text-white border border-amber-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -887,10 +879,10 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
 
                 <button
                   onClick={() => setActiveTab('bar')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
                     activeTab === 'bar'
-                      ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
+                      ? 'bg-purple-500/20 text-white border border-purple-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
                   <Wine className="w-4 h-4 text-purple-400" />
@@ -899,46 +891,46 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
 
                 <button
                   onClick={() => setActiveTab('hookah')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
                     activeTab === 'hookah'
-                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
+                      ? 'bg-amber-500/20 text-white border border-amber-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
                   <Flame className="w-4 h-4 text-amber-400" />
                   <span>Hookah Terminal</span>
                 </button>
+
+                <button
+                  onClick={() => setActiveTab('workspace_settings')}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
+                    activeTab === 'workspace_settings'
+                      ? 'bg-[#3b82f6]/20 text-white border border-[#3b82f6]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <Plus className="w-4 h-4 text-[#60a5fa]" />
+                  <span>Add / Setup Terminals</span>
+                </button>
               </nav>
             </div>
 
-            {/* Team & Setup */}
+            {/* Team */}
             <div>
-              <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">
-                Team & Setup
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40 px-3 mb-2">
+                Team
               </p>
               <nav className="space-y-1">
                 <button
                   onClick={() => setActiveTab('staff')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
                     activeTab === 'staff'
-                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
+                      ? 'bg-[#3b82f6]/20 text-white border border-[#3b82f6]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
-                  <Users className="w-4 h-4 text-amber-400" />
-                  <span>Staff & Shifts</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('workspace_settings')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
-                    activeTab === 'workspace_settings'
-                      ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141824]'
-                  }`}
-                >
-                  <Layers className="w-4 h-4 text-rose-400" />
-                  <span>Terminals & Setup</span>
+                  <Users className="w-4 h-4 text-[#60a5fa]" />
+                  <span>Staff & Roles</span>
                 </button>
               </nav>
             </div>
@@ -962,7 +954,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
         </aside>
 
         {/* Content View */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#0b0d13]">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-transparent">
           {/* TAB 1: EVENT COMMAND CENTER */}
           {activeTab === 'command_center' && (
             <WeddingsTab
@@ -1083,9 +1075,6 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                             <Badge variant="outline" className="text-[10px] font-mono">
                               {item.categoryId || 'Banquet Course'}
-                            </Badge>
-                            <Badge variant="brand" className="text-[10px] font-mono bg-amber-500/10 text-amber-300 border-amber-500/30">
-                              ₹{typeof item.price === 'number' ? item.price.toFixed(2) : parseFloat(item.price as any || 250).toFixed(2)}
                             </Badge>
                             <span className="text-[10px] font-mono text-slate-400">
                               {station === 'BAR' ? '🍸 Bar Station' : station === 'HOOKAH' ? '💨 Hookah Station' : '🍳 Kitchen Station'}
@@ -1931,30 +1920,15 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
         title={editingItem ? 'Edit Banquet Item' : 'Add Banquet Course Item'}
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Course / Dish Name *
-              </label>
-              <Input
-                placeholder="e.g. Royal Chicken Biryani"
-                value={itemFormData.name}
-                onChange={(e) => setItemFormData({ ...itemFormData, name: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Unit Price (₹) *
-              </label>
-              <Input
-                type="number"
-                min="1"
-                step="1"
-                placeholder="e.g. 250"
-                value={itemFormData.price}
-                onChange={(e) => setItemFormData({ ...itemFormData, price: e.target.value })}
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">
+              Course / Dish Name *
+            </label>
+            <Input
+              placeholder="e.g. Royal Chicken Biryani"
+              value={itemFormData.name}
+              onChange={(e) => setItemFormData({ ...itemFormData, name: e.target.value })}
+            />
           </div>
 
           <div>
