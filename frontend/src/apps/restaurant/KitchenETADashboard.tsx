@@ -37,7 +37,7 @@ import {
   Check,
 } from 'lucide-react';
 import { Button, Card, Badge, Modal, Input, SearchInput, StatsCard, Avatar, DinelyLogo } from '../../packages/ui';
-import { Order, OrderItem, getFulfillmentStation } from '../../packages/types';
+import { Order, OrderItem, CustomerRequest, getFulfillmentStation, isModuleEnabled } from '../../packages/types';
 import { api } from '../../packages/api/client';
 import { realtimeBus, RealTimeEventPayload } from '../../packages/api/realtime';
 
@@ -298,6 +298,99 @@ export const KitchenETADashboard: React.FC<KitchenETADashboardProps> = ({
 
   // Analytics State
   const [analytics, setAnalytics] = useState<any>(null);
+
+  // Customer Requests Fallback (active ONLY when Waiter Terminal module is NOT enabled)
+  const hasWaiterTerminal = isModuleEnabled(restaurant, 'waiter');
+  const [customerRequests, setCustomerRequests] = useState<CustomerRequest[]>([]);
+  const [updatingRequestId, setUpdatingRequestId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (hasWaiterTerminal) {
+      setCustomerRequests([]);
+      return;
+    }
+    const restId = restaurant?.id || api.getCurrentRestaurantId() || '';
+    if (!restId) return;
+
+    const loadRequests = () => {
+      api.getCustomerRequests(restId, undefined, true)
+        .then((list) => {
+          if (Array.isArray(list)) {
+            setCustomerRequests(list.filter((r) => r.status !== 'COMPLETED' && r.status !== 'REJECTED'));
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadRequests();
+    const poll = setInterval(() => {
+      if (document.visibilityState === 'visible') loadRequests();
+    }, 15000);
+
+    const unsub = realtimeBus.subscribe((event: RealTimeEventPayload) => {
+      const evtRestId = event.restaurantId || (event as any).restaurant_id;
+      if (evtRestId && String(evtRestId).toLowerCase() !== String(restId).toLowerCase()) return;
+
+      if (event.type === 'service_request_created' || event.type === 'CustomerRequestCreated' || event.type === 'WaiterCalled') {
+        const p = ((event as any).data || event) as any;
+        const reqId = p.id || p.requestId || `req-${Date.now()}`;
+        const newReq: CustomerRequest = {
+          id: reqId,
+          restaurantId: restId,
+          tableNumber: p.tableNumber || p.table_number || 'Table',
+          requestType: (p.requestType || p.request_type || 'CALL_WAITER').toUpperCase(),
+          customTitle: p.customTitle || p.custom_title,
+          customerNotes: p.customerNotes || p.customer_notes,
+          status: (p.status || 'PENDING').toUpperCase(),
+          priority: (p.priority || 'MEDIUM').toUpperCase() as any,
+          requestedAt: p.requestedAt || p.createdAt || p.created_at || new Date().toISOString(),
+        };
+        setCustomerRequests((prev) => {
+          if (prev.some((r) => r.id === newReq.id)) return prev;
+          return [newReq, ...prev];
+        });
+        if (!isMutedRef.current) playKitchenChime('NEW_ORDER');
+        showToast(`Customer Request · ${newReq.tableNumber}: ${newReq.customTitle || newReq.requestType}`, 'info');
+      } else if (event.type === 'service_request_updated' || event.type === 'CustomerRequestUpdated') {
+        const p = ((event as any).data || event) as any;
+        const reqId = p.id || p.requestId;
+        const nextStatus = (p.status || '').toUpperCase();
+        if (!reqId) return;
+        if (nextStatus === 'COMPLETED' || nextStatus === 'REJECTED') {
+          setCustomerRequests((prev) => prev.filter((r) => r.id !== reqId));
+        } else if (nextStatus) {
+          setCustomerRequests((prev) =>
+            prev.map((r) => (r.id === reqId ? { ...r, status: nextStatus as any } : r))
+          );
+        }
+      }
+    });
+
+    return () => {
+      clearInterval(poll);
+      unsub();
+    };
+  }, [hasWaiterTerminal, restaurant?.id]);
+
+  const handleKitchenRequestAction = async (reqId: string, nextStatus: 'IN_PROGRESS' | 'COMPLETED') => {
+    setUpdatingRequestId(reqId);
+    try {
+      await api.updateCustomerRequest(reqId, nextStatus, 'Kitchen');
+      if (nextStatus === 'COMPLETED') {
+        setCustomerRequests((prev) => prev.filter((r) => r.id !== reqId));
+        showToast('Customer request marked done', 'success');
+      } else {
+        setCustomerRequests((prev) =>
+          prev.map((r) => (r.id === reqId ? { ...r, status: 'IN_PROGRESS' } : r))
+        );
+        showToast('Customer request acknowledged', 'info');
+      }
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update request', 'warning');
+    } finally {
+      setUpdatingRequestId(null);
+    }
+  };
 
   // Sync initial prop orders only when internal orders are empty
   useEffect(() => {
@@ -1007,6 +1100,92 @@ export const KitchenETADashboard: React.FC<KitchenETADashboardProps> = ({
             )}
           </div>
         </div>
+
+        {/* CUSTOMER REQUESTS FALLBACK (Only shown when Waiter Terminal is NOT enabled) */}
+        {!hasWaiterTerminal && (
+          <div className="bg-[#12151b] border border-amber-500/30 p-4 sm:p-5 rounded-xl space-y-3 shadow-lg">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2 min-w-0">
+                <Bell className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="text-sm font-semibold text-white whitespace-nowrap">
+                  Customer Requests
+                </span>
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap shrink-0">
+                  {customerRequests.length}
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-400 hidden sm:inline">
+                Waiter Terminal inactive · Table requests routed to Kitchen
+              </span>
+            </div>
+
+            {customerRequests.length === 0 ? (
+              <p className="text-xs text-slate-400 py-2">
+                No pending customer requests (water, cutlery, napkins, or staff calls appear here live).
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {customerRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    className={`p-3.5 rounded-xl border flex flex-col justify-between gap-3 ${
+                      req.status === 'IN_PROGRESS'
+                        ? 'bg-sky-500/10 border-sky-500/35'
+                        : 'bg-amber-500/10 border-amber-500/35'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-white/10 text-white border border-white/15">
+                            {req.tableNumber}
+                          </span>
+                          <span className={`text-[10px] font-mono uppercase font-bold ${
+                            req.status === 'IN_PROGRESS' ? 'text-sky-300' : 'text-amber-300'
+                          }`}>
+                            {req.status === 'IN_PROGRESS' ? 'IN PROGRESS' : 'NEW'}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-white mt-1.5 truncate">
+                          {req.customTitle || req.requestType.replace(/_/g, ' ')}
+                        </p>
+                        {req.customerNotes && (
+                          <p className="text-[11px] text-slate-300 italic mt-0.5 line-clamp-2">
+                            "{req.customerNotes}"
+                          </p>
+                        )}
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                        {getElapsedMinutes(req.requestedAt || new Date().toISOString())}m ago
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {req.status !== 'IN_PROGRESS' && (
+                        <button
+                          type="button"
+                          disabled={updatingRequestId === req.id}
+                          onClick={() => handleKitchenRequestAction(req.id, 'IN_PROGRESS')}
+                          className="flex-1 py-1.5 px-2.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-semibold transition-colors disabled:opacity-50"
+                        >
+                          Acknowledge
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={updatingRequestId === req.id}
+                        onClick={() => handleKitchenRequestAction(req.id, 'COMPLETED')}
+                        className="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-colors disabled:opacity-50"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ONE-SCREEN OPERATIONAL BOARD */}
         <div className="w-full">
