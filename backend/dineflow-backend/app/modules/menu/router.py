@@ -12,9 +12,17 @@ from sqlalchemy import select, func
 from app.core.database.connection import get_db
 from app.core.security.tenant_auth import require_tenant_owner_or_admin, require_tenant_menu_manager, CallerContext
 from app.modules.menu.models import MenuCategory, MenuItem
+from app.modules.restaurants.models import Restaurant
 from app.modules.websocket.manager import ws_manager
 
 router = APIRouter()
+
+
+async def _is_wedding_event(db: AsyncSession, restaurant_id: str) -> bool:
+    """Return True when the target tenant is a complimentary WEDDING_EVENT venue."""
+    res = await db.execute(select(Restaurant.business_type).where(Restaurant.id == restaurant_id))
+    return res.scalar_one_or_none() == "WEDDING_EVENT"
+
 
 class CreateMenuItemSchema(BaseModel):
     id: Optional[str] = None
@@ -23,7 +31,7 @@ class CreateMenuItemSchema(BaseModel):
     categoryName: Optional[str] = None
     name: str
     description: Optional[str] = ""
-    price: float = Field(..., gt=0, description="Menu item price must be greater than zero")
+    price: float = Field(0.0, ge=0, description="Menu item price (0 allowed for WEDDING_EVENT)")
     imageUrl: Optional[str] = None
     image: Optional[str] = None
     isAvailable: Optional[bool] = True
@@ -41,7 +49,7 @@ class CreateMenuItemSchema(BaseModel):
 class UpdateMenuItemSchema(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
-    price: Optional[float] = Field(None, gt=0, description="Menu item price must be greater than zero")
+    price: Optional[float] = Field(None, ge=0, description="Menu item price (0 allowed for WEDDING_EVENT)")
     imageUrl: Optional[str] = None
     image: Optional[str] = None
     categoryId: Optional[str] = None
@@ -336,7 +344,8 @@ async def create_menu_item(
     is_alc = payload.isAlcoholic or (dest == "BAR")
     prep_time = payload.preparationTimeMinutes or payload.prepTimeMinutes or 15
 
-    if payload.price is None or float(payload.price) <= 0.0:
+    is_wedding = await _is_wedding_event(db, target_rest_id)
+    if payload.price is None or (not is_wedding and float(payload.price) <= 0.0) or float(payload.price) < 0.0:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Menu item price must be greater than zero."
@@ -411,7 +420,8 @@ async def update_menu_item(
     if payload.description is not None:
         item.description = payload.description
     if payload.price is not None:
-        if float(payload.price) <= 0.0:
+        is_wedding = await _is_wedding_event(db, target_rest_id)
+        if (not is_wedding and float(payload.price) <= 0.0) or float(payload.price) < 0.0:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Menu item price must be greater than zero."
@@ -533,7 +543,7 @@ class ParseMenuTextSchema(BaseModel):
 
 class BulkMenuItemInput(BaseModel):
     name: str
-    price: float = Field(..., gt=0)
+    price: float = Field(0.0, ge=0)
     category: Optional[str] = "Main Course"
     categoryId: Optional[str] = None
     description: Optional[str] = ""
