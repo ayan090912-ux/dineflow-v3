@@ -16,6 +16,7 @@ import { Button } from '../../packages/ui/Button';
 import { Badge } from '../../packages/ui/Badge';
 import {
   Sparkles,
+  Building2,
   Calendar,
   Clock,
   MapPin,
@@ -2412,13 +2413,16 @@ export const WeddingsTab: React.FC<WeddingsTabProps> = ({ currentRestaurant, cur
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold">💍 Wedding</span>
+                      <span className="text-xs font-semibold flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Wedding</span>
+                      </span>
                       {(formEventType === 'WEDDING' || formEventType === 'RECEPTION' || formEventType === 'SANGEET' || formEventType === 'MEHENDI') && (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Selected</span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Active</span>
                       )}
                     </div>
                     <p className="text-[11px] text-slate-400 mt-1">
-                      Festive wedding celebration theme for the guest ordering dashboard.
+                      Warm celebratory theme for wedding guests.
                     </p>
                   </button>
 
@@ -2432,9 +2436,12 @@ export const WeddingsTab: React.FC<WeddingsTabProps> = ({ currentRestaurant, cur
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold">💼 Professional Event</span>
+                      <span className="text-xs font-semibold flex items-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5 text-indigo-400" />
+                        <span>Professional Event</span>
+                      </span>
                       {formEventType !== 'WEDDING' && formEventType !== 'RECEPTION' && formEventType !== 'SANGEET' && formEventType !== 'MEHENDI' && (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Selected</span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Active</span>
                       )}
                     </div>
                     <p className="text-[11px] text-slate-400 mt-1">

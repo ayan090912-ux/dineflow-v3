@@ -12,6 +12,7 @@ import {
 import { StructuredAddress } from '../../packages/utils/addressGeocoding';
 import {
   Building,
+  Building2,
   MapPin,
   UtensilsCrossed,
   Wine,
@@ -78,10 +79,10 @@ const BUSINESS_TYPES: Array<{
   },
   {
     id: 'WEDDING_ORDERING',
-    name: 'Wedding Ordering Setup',
+    name: 'Wedding / Event',
     icon: Sparkles,
-    tagline: 'Banquets & Event Catering',
-    desc: 'Provide wedding guests with table-specific QR codes for ordering food directly to the kitchen.',
+    tagline: 'Weddings, Galas & Corporate Events',
+    desc: 'Choose Wedding or Professional Event, set location, duration & tables, and launch guest QR ordering.',
   },
 ];
 
@@ -833,25 +834,50 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                     {BUSINESS_TYPES.find((b) => b.id === businessType)?.name}
                   </dd>
                 </div>
-                {restaurantName && (
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Venue</dt>
-                    <dd className="text-slate-200 font-medium truncate max-w-[140px] text-right">{restaurantName}</dd>
-                  </div>
-                )}
-                {city && (
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">City</dt>
-                    <dd className="text-slate-200 text-right">{city}</dd>
-                  </div>
-                )}
-                {businessType !== 'WEDDING_ORDERING' && (
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Seating</dt>
-                    <dd className="text-slate-200 text-right">
-                      {businessType === 'FOOD_CART' && !hasSeating ? 'Counter pickup' : `${tablesCount} tables`}
-                    </dd>
-                  </div>
+                {businessType === 'WEDDING_ORDERING' ? (
+                  <>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-500">Mode</dt>
+                      <dd className="text-slate-200 font-medium text-right">
+                        {weddingEventType === 'WEDDING' ? 'Wedding' : 'Professional Event'}
+                      </dd>
+                    </div>
+                    {weddingName && (
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Name</dt>
+                        <dd className="text-slate-200 font-medium truncate max-w-[140px] text-right">{weddingName}</dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-500">Duration</dt>
+                      <dd className="text-slate-200 text-right">{weddingServiceDays} {weddingServiceDays === 1 ? 'day' : 'days'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-500">Tables</dt>
+                      <dd className="text-slate-200 text-right">{weddingTableCount} tables</dd>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {restaurantName && (
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Venue</dt>
+                        <dd className="text-slate-200 font-medium truncate max-w-[140px] text-right">{restaurantName}</dd>
+                      </div>
+                    )}
+                    {city && (
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">City</dt>
+                        <dd className="text-slate-200 text-right">{city}</dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-500">Seating</dt>
+                      <dd className="text-slate-200 text-right">
+                        {businessType === 'FOOD_CART' && !hasSeating ? 'Counter pickup' : `${tablesCount} tables`}
+                      </dd>
+                    </div>
+                  </>
                 )}
               </dl>
             </div>
@@ -936,46 +962,52 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                 </div>
 
                 {/* 1. Wedding vs Event Selector */}
-                <div className="p-4 bg-[#0b0d12] rounded-xl border border-[#1d222d] space-y-2.5">
-                  <label className="text-xs font-semibold text-white block">1. Is this a Wedding or a Professional Event? *</label>
+                <div className="p-4 bg-[#09090b] rounded-xl border border-white/[0.08] space-y-3">
+                  <label className="text-xs font-medium text-zinc-200 block">1. Select Format *</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                       type="button"
                       onClick={() => setWeddingEventType('WEDDING')}
-                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 ${
                         weddingEventType === 'WEDDING'
-                          ? 'bg-amber-500/15 border-amber-500/50 text-white'
-                          : 'bg-[#101319] border-[#232836] text-slate-400 hover:text-white'
+                          ? 'bg-amber-500/10 border-amber-500/50 text-white'
+                          : 'bg-[#111114] border-white/[0.08] text-zinc-400 hover:text-white hover:border-white/20'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold">💍 Wedding</span>
+                        <span className="text-sm font-semibold flex items-center gap-2">
+                          <Sparkles className="w-4 h-4 text-amber-400" />
+                          <span>Wedding</span>
+                        </span>
                         {weddingEventType === 'WEDDING' && (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Selected</span>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Active</span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        Festive wedding guest ordering dashboard.
+                      <p className="text-[11px] text-zinc-400 mt-1.5">
+                        Warm celebratory guest ordering experience.
                       </p>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setWeddingEventType('EVENT')}
-                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
                         weddingEventType === 'EVENT'
-                          ? 'bg-indigo-500/15 border-indigo-500/50 text-white'
-                          : 'bg-[#101319] border-[#232836] text-slate-400 hover:text-white'
+                          ? 'bg-indigo-500/10 border-indigo-500/50 text-white'
+                          : 'bg-[#111114] border-white/[0.08] text-zinc-400 hover:text-white hover:border-white/20'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold">💼 Professional Event</span>
+                        <span className="text-sm font-semibold flex items-center gap-2">
+                          <Building2 className="w-4 h-4 text-indigo-400" />
+                          <span>Professional Event</span>
+                        </span>
                         {weddingEventType === 'EVENT' && (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Selected</span>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Active</span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        Clean corporate & executive guest dashboard.
+                      <p className="text-[11px] text-zinc-400 mt-1.5">
+                        Clean executive dashboard for conferences & galas.
                       </p>
                     </button>
                   </div>
