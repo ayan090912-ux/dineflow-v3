@@ -132,7 +132,7 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
   useEffect(() => {
     if (typeof window !== 'undefined' && window.history?.replaceState) {
       const url = new URL(window.location.href);
-      if (activeTab === 'command_center') {
+      if (activeTab === 'orders') {
         url.searchParams.delete('tab');
       } else {
         url.searchParams.set('tab', activeTab);
@@ -811,18 +811,6 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
                   <UtensilsCrossed className="w-4 h-4 text-amber-400" />
                   <span>Menu (No Prices)</span>
                 </button>
-
-                <button
-                  onClick={() => setActiveTab('command_center')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-all cursor-pointer ${
-                    activeTab === 'command_center'
-                      ? 'bg-[#3b82f6]/20 text-white border border-[#3b82f6]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
-                      : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
-                  }`}
-                >
-                  <Sparkles className="w-4 h-4 text-amber-400" />
-                  <span>Events & Setup</span>
-                </button>
               </nav>
             </div>
 
@@ -967,18 +955,6 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
 
         {/* Content View */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-transparent">
-          {/* TAB 1: EVENT COMMAND CENTER */}
-          {activeTab === 'command_center' && (
-            <WeddingsTab
-              currentRestaurant={currentRestaurant}
-              currentUser={currentUser}
-              addToast={(t: any) => {
-                if (t && typeof t === 'object') {
-                  addToast(t.type || 'info', t.title || '', t.message);
-                }
-              }}
-            />
-          )}
 
           {/* TAB 2: EVENT DAY & SCHEDULE */}
           {activeTab === 'day_management' && (
