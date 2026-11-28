@@ -1546,7 +1546,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
       </div>
       )}
 
-      <ToastContainer position="top" toasts={toasts} onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} />
+      <ToastContainer position="top" toasts={toasts} theme={isWeddingCelebration ? 'wedding-gold' : 'dark'} onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} />
 
       {/* Atmospheric Luxury Venue Hero */}
       {isWeddingCelebration ? (
