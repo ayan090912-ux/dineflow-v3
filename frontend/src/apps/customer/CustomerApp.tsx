@@ -1566,14 +1566,21 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
             )}
           </div>
           <div className="text-center space-y-1.5">
+            {theme.logo && (
+              <img
+                src={theme.logo}
+                alt={theme.restaurantName || currentRestaurant?.name || 'Celebration'}
+                className="w-12 h-12 rounded-2xl object-cover mx-auto border border-[#D4AF37]/45 shadow-[0_4px_14px_rgba(140,98,35,0.16)] mb-1"
+              />
+            )}
             <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#9A6715]">
               Royal Wedding Celebration
             </p>
             <h1 className="text-2xl sm:text-3xl font-serif font-medium text-[#241C14] tracking-tight">
-              {theme.restaurantName}
+              {theme.restaurantName || currentRestaurant?.name}
             </h1>
             <p className="text-xs font-serif italic text-[#6E5B45]">
-              Complimentary Table Dining · Prepared Fresh for Your Table
+              {theme.tagline || 'Complimentary Table Dining · Prepared Fresh for Your Table'}
             </p>
           </div>
         </header>

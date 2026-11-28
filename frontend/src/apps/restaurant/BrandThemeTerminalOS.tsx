@@ -662,14 +662,16 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
                 </label>
               </div>
 
-              {/* 2. Call Staff Button */}
+              {/* 2. Call Staff / Attendant Button */}
               <div className="p-3.5 bg-[#0b0d11] rounded-xl border border-white/[0.06] flex items-center justify-between gap-4">
                 <div>
                   <h5 className="text-xs font-bold text-white flex items-center gap-2">
-                    <Bell className="w-4 h-4 text-amber-400" /> Customer "Call Staff" Dock Button
+                    <Bell className="w-4 h-4 text-amber-400" /> {isWeddingCelebration ? 'Customer "Call Attendant" Dock Button' : 'Customer "Call Staff" Dock Button'}
                   </h5>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Displays a one-tap call staff button in the sticky customer dock to ring the Waiter Terminal.
+                    {isWeddingCelebration
+                      ? 'Displays a one-tap Call Attendant button in the guest dock to notify floor hospitality.'
+                      : 'Displays a one-tap call staff button in the sticky customer dock to ring the Waiter Terminal.'}
                   </p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -683,7 +685,8 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
                 </label>
               </div>
 
-              {/* 3. Digital Bill Request */}
+              {/* 3. Digital Bill Request (Hidden for complimentary weddings) */}
+              {!isWeddingCelebration && (
               <div className="p-3.5 bg-[#0b0d11] rounded-xl border border-white/[0.06] flex items-center justify-between gap-4">
                 <div>
                   <h5 className="text-xs font-bold text-white flex items-center gap-2">
@@ -703,6 +706,7 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
                   <div className="w-9 h-5 bg-white/[0.08] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500" />
                 </label>
               </div>
+              )}
 
               {/* 4. Age Gate Statutory Badges */}
               <div className="p-3.5 bg-[#0b0d11] rounded-xl border border-white/[0.06] flex items-center justify-between gap-4">
@@ -1179,37 +1183,58 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
 
             {/* SIMULATOR 2: TABLE STANDEE ACRYLIC CARD */}
             {previewDevice === 'standee' && (
-              <div className="w-full max-w-[340px] mx-auto rounded-3xl bg-[#0e1118] border-2 border-white/20 shadow-2xl p-6 text-center space-y-4">
-                <div className="w-14 h-14 rounded-2xl bg-white p-1 mx-auto shadow-md overflow-hidden">
+              <div className={`w-full max-w-[340px] mx-auto rounded-3xl border-2 shadow-2xl p-6 text-center space-y-4 ${
+                isWeddingCelebration
+                  ? 'bg-gradient-to-b from-[#FBF6EC] to-[#EAD7B7] border-[#D4AF37]/50 text-[#241C14]'
+                  : 'bg-[#0e1118] border-white/20 text-white'
+              }`}>
+                <div className={`w-14 h-14 rounded-2xl p-1 mx-auto shadow-md overflow-hidden ${
+                  isWeddingCelebration ? 'bg-white border border-[#D4AF37]/40' : 'bg-white'
+                }`}>
                   {theme.logo ? (
                     <img src={theme.logo} alt="Logo" className="w-full h-full object-contain" />
                   ) : (
-                    <div className="w-full h-full bg-[#12151b] rounded-xl flex items-center justify-center text-white/50">
+                    <div className={`w-full h-full rounded-xl flex items-center justify-center ${
+                      isWeddingCelebration ? 'bg-[#FAF4E8] text-[#9A6715]' : 'bg-[#12151b] text-white/50'
+                    }`}>
                       <Store className="w-6 h-6" />
                     </div>
                   )}
                 </div>
 
                 <div>
-                  <h4 className="text-sm font-bold text-white uppercase tracking-wider">
+                  {isWeddingCelebration && (
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#9A6715] mb-0.5">
+                      Royal Wedding Celebration
+                    </p>
+                  )}
+                  <h4 className={`text-sm font-bold uppercase tracking-wider ${
+                    isWeddingCelebration ? 'text-[#241C14] font-serif' : 'text-white'
+                  }`}>
                     {theme.restaurantName || restaurant?.name || 'DINELY RESTAURANT'}
                   </h4>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    {theme.tagline || 'Touchless Dining & Table Ordering'}
+                  <p className={`text-[11px] mt-0.5 ${isWeddingCelebration ? 'text-[#6E5B45] font-serif italic' : 'text-slate-400'}`}>
+                    {theme.tagline || (isWeddingCelebration ? 'Complimentary Table Dining' : 'Touchless Dining & Table Ordering')}
                   </p>
                 </div>
 
                 {/* QR Code Container */}
-                <div className="w-44 h-44 bg-white p-3 rounded-2xl mx-auto shadow-xl flex items-center justify-center">
+                <div className={`w-44 h-44 bg-white p-3 rounded-2xl mx-auto shadow-xl flex items-center justify-center ${
+                  isWeddingCelebration ? 'border border-[#D4AF37]/35' : ''
+                }`}>
                   <QRCodeSVG value={customerQrUrl} size={150} level="M" />
                 </div>
 
-                <div className="py-1.5 px-4 rounded-xl text-xs font-bold text-slate-950 mx-auto inline-block shadow-md uppercase tracking-wider font-mono bg-amber-400">
+                <div className={`py-1.5 px-4 rounded-xl text-xs font-bold mx-auto inline-block shadow-md uppercase tracking-wider font-mono ${
+                  isWeddingCelebration
+                    ? 'bg-gradient-to-r from-[#9A6715] to-[#B8860B] text-white'
+                    : 'bg-amber-400 text-slate-950'
+                }`}>
                   SCAN TO ORDER FROM TABLE
                 </div>
 
-                <div className="pt-1 text-[10px] font-mono text-slate-400">
-                  Table 01 · Scan with Camera or any UPI App
+                <div className={`pt-1 text-[10px] font-mono ${isWeddingCelebration ? 'text-[#6E5B45]' : 'text-slate-400'}`}>
+                  {isWeddingCelebration ? 'Table 01 · Scan with Phone Camera' : 'Table 01 · Scan with Camera or any UPI App'}
                 </div>
 
                 <div className="pt-2">
@@ -1217,7 +1242,11 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={() => window.print()}
-                    className="text-xs h-8 px-3 border-white/15 bg-white/[0.04] text-slate-300"
+                    className={`text-xs h-8 px-3 ${
+                      isWeddingCelebration
+                        ? 'border-[#D4AF37]/45 bg-white/70 text-[#241C14] hover:bg-white'
+                        : 'border-white/15 bg-white/[0.04] text-slate-300'
+                    }`}
                   >
                     <Printer className="w-3.5 h-3.5 mr-1.5" /> Print Standee Card
                   </Button>
