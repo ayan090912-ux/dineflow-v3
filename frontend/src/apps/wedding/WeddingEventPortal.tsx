@@ -638,42 +638,54 @@ export const WeddingEventPortal: React.FC<WeddingEventPortalProps> = ({
       {/* ========================================================================= */}
       <header className="h-16 bg-[#0a0b0f]/60 backdrop-blur-2xl backdrop-saturate-150 border-b border-white/[0.09] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-40 shadow-[inset_0_-1px_0_rgba(255,255,255,0.04)]">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-bold shadow-md shadow-amber-500/20">
-            <Sparkles className="w-5 h-5 text-slate-950" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-serif font-bold text-sm tracking-wide text-white truncate max-w-[220px] sm:max-w-sm">
-                {currentEvent?.title || currentEvent?.coupleNames || 'Dinely · Wedding & Events'}
-              </span>
-              <Badge variant="brand" className="text-[9px] uppercase font-mono px-2 py-0 bg-amber-500/20 text-amber-300 border-amber-500/40">
-                {currentEvent?.eventType === 'EVENT' ? 'EVENT OS' : 'WEDDING & EVENT OS'}
-              </Badge>
-              {currentEvent?.serviceDays && (
-                <span className="hidden sm:inline-flex text-[10px] font-mono px-2 py-0.5 rounded bg-white/[0.06] text-slate-300 border border-white/10">
-                  {currentEvent.serviceDays}d Service
-                </span>
-              )}
-            </div>
-            <p className="text-[10px] text-slate-400 font-mono truncate max-w-xs sm:max-w-md">
-              {currentEvent?.coupleNames ? `${currentEvent.coupleNames} · ` : ''}{currentRestaurant?.name || 'Grand Banquet Center'}
-            </p>
-          </div>
-
-          {/* Symmetrical Dual-Product Switcher to switch to Restaurant Management */}
-          <div className="hidden lg:flex items-center ml-3">
-            <ProductSwitcher
-              activeProduct="weddings"
-              theme="dark"
-              compact
-              onSwitch={(p) => {
-                if (p === 'restaurants') {
-                  if (onNavigate) onNavigate('/restaurant/dashboard');
-                  else window.location.href = '/restaurant/dashboard';
-                }
-              }}
-            />
-          </div>
+          {(() => {
+            const isEventMode =
+              currentEvent?.eventType &&
+              !['WEDDING', 'RECEPTION', 'SANGEET', 'MEHENDI'].includes(String(currentEvent.eventType).toUpperCase());
+            const displayName =
+              currentEvent?.title ||
+              currentEvent?.coupleNames ||
+              currentRestaurant?.name ||
+              (isEventMode ? 'Event Portal' : 'Wedding Portal');
+            return (
+              <>
+                <div
+                  className={`w-9 h-9 rounded-2xl flex items-center justify-center font-bold shadow-md ${
+                    isEventMode
+                      ? 'bg-gradient-to-br from-[#4f8dff] to-[#2563eb] text-white shadow-blue-500/25'
+                      : 'bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow-amber-500/20'
+                  }`}
+                >
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-sm tracking-tight text-white truncate max-w-[220px] sm:max-w-sm">
+                      {displayName}
+                    </span>
+                    <Badge
+                      variant="brand"
+                      className={`text-[9px] uppercase font-semibold tracking-[0.14em] px-2.5 py-0.5 rounded-full ${
+                        isEventMode
+                          ? 'bg-[#3b82f6]/20 text-blue-200 border-[#3b82f6]/40'
+                          : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                      }`}
+                    >
+                      {isEventMode ? 'EVENT' : 'WEDDING'}
+                    </Badge>
+                    {currentEvent?.serviceDays && (
+                      <span className="hidden sm:inline-flex text-[10px] px-2.5 py-0.5 rounded-full bg-white/[0.06] text-white/75 border border-white/10">
+                        {currentEvent.serviceDays} {currentEvent.serviceDays === 1 ? 'Day' : 'Days'}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-white/50 truncate max-w-xs sm:max-w-md">
+                    {currentEvent?.venueName || currentRestaurant?.address || (isEventMode ? 'Event Hospitality' : 'Wedding Celebration')}
+                  </p>
+                </div>
+              </>
+            );
+          })()}
         </div>
 
         {/* Event Selector & Actions */}
