@@ -755,33 +755,35 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
   ];
 
   const inputClass =
-    'w-full px-3.5 py-2.5 bg-[#0b0c0e]/80 border border-white/[0.10] rounded-xl text-sm text-[#eef0f3] placeholder:text-[#8d929b]/60 focus:outline-none focus:border-[#3d7bff] focus:ring-2 focus:ring-[#3d7bff]/20 transition-all duration-200';
+    'w-full px-4 py-3 bg-white/[0.045] hover:bg-white/[0.065] border border-white/[0.12] rounded-2xl text-sm text-[#f5f5f7] placeholder:text-white/35 focus:outline-none focus:bg-white/[0.08] focus:border-[#3b82f6]/70 focus:ring-4 focus:ring-[#3b82f6]/15 transition-all duration-200 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]';
 
   return (
-    <div className="min-h-screen bg-[#0b0c0e] text-[#eef0f3] flex flex-col justify-between font-sans relative overflow-x-hidden">
-      {/* Ambient Radial Cobalt Glow & Subtle Grid */}
+    <div className="min-h-screen bg-[#07080b] text-[#f5f5f7] flex flex-col justify-between font-sans relative overflow-x-hidden antialiased">
+      {/* Apple-style Ambient Mesh Depth Behind Frosted Glass */}
       <div
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
-            'radial-gradient(ellipse 75% 45% at 50% -10%, rgba(61,123,255,0.16), transparent 70%), radial-gradient(ellipse 40% 35% at 85% 85%, rgba(61,123,255,0.07), transparent 70%)',
+            'radial-gradient(ellipse 65% 45% at 22% 10%, rgba(59,130,246,0.22), transparent 65%), radial-gradient(ellipse 55% 45% at 82% 20%, rgba(139,92,246,0.16), transparent 65%), radial-gradient(ellipse 50% 40% at 55% 90%, rgba(14,165,233,0.12), transparent 65%)',
         }}
       />
 
-      {/* Top Glass Header */}
-      <header className="border-b border-white/[0.08] bg-[#0b0c0e]/75 backdrop-blur-xl sticky top-0 z-20">
+      {/* Top Apple Liquid Glass Header */}
+      <header className="border-b border-white/[0.09] bg-[#0a0b0f]/55 backdrop-blur-2xl backdrop-saturate-150 sticky top-0 z-20 shadow-[inset_0_-1px_0_rgba(255,255,255,0.04)]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3 text-white">
             <DinelyLogo size="sm" />
             <span className="text-white/20 text-sm hidden sm:inline">/</span>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#7aa4ff] hidden sm:inline">
-              Workspace Setup
+            <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/60 hidden sm:inline">
+              New Workspace
             </span>
           </div>
 
-          <div className="flex items-center gap-4 text-xs">
-            <span className="text-[#8d929b] hidden sm:inline">{currentUser.email}</span>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7aa4ff] sm:hidden">
+          <div className="flex items-center gap-3 text-xs">
+            <span className="px-3 py-1 rounded-full bg-white/[0.05] border border-white/[0.10] text-white/70 hidden sm:inline backdrop-blur-md">
+              {currentUser.email}
+            </span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#60a5fa] sm:hidden">
               Step {currentStep} / 4
             </span>
           </div>
@@ -790,9 +792,9 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
 
       {/* Main Split Workspace */}
       <main className="relative z-10 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1">
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-8 lg:gap-10 items-start">
-          {/* Left Rail: Glass Stepper & Live Summary */}
-          <aside className="bg-[#121317]/75 backdrop-blur-xl border border-white/[0.09] rounded-2xl p-5 space-y-6 lg:sticky lg:top-24 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[268px_1fr] gap-7 lg:gap-9 items-start">
+          {/* Left Rail: Apple Liquid Glass Stepper & Live Summary */}
+          <aside className="bg-white/[0.04] backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.12] rounded-[28px] p-5 space-y-6 lg:sticky lg:top-24 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_24px_64px_rgba(0,0,0,0.55)]">
             {/* Progress Track */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8d929b]">
@@ -908,8 +910,8 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
             </div>
           </aside>
 
-          {/* Right Canvas: Glassmorphic Step Form */}
-          <div className="bg-[#121317]/75 backdrop-blur-2xl border border-white/[0.10] p-6 sm:p-8 space-y-8 rounded-2xl text-left shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
+          {/* Right Canvas: Apple Liquid Glass Form */}
+          <div className="bg-white/[0.045] backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.12] p-6 sm:p-9 space-y-8 rounded-[28px] text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_32px_90px_rgba(0,0,0,0.65)]">
             {/* Error Callout */}
             {errorMessage && (
               <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-medium flex items-center gap-2">
@@ -997,16 +999,16 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                 </div>
 
                 {/* 1. Wedding vs Event Selector */}
-                <div className="p-4 bg-[#09090b] rounded-xl border border-white/[0.08] space-y-3">
-                  <label className="text-xs font-medium text-zinc-200 block">1. Select Format *</label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-5 bg-white/[0.03] backdrop-blur-xl rounded-3xl border border-white/[0.10] space-y-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                  <label className="text-xs font-medium text-white/80 block">1. Select Format *</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <button
                       type="button"
                       onClick={() => setWeddingEventType('WEDDING')}
-                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 ${
+                      className={`p-4 rounded-2xl border text-left transition-all duration-300 ease-[cubic-bezier(.16,1,.3,1)] cursor-pointer active:scale-[0.985] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 ${
                         weddingEventType === 'WEDDING'
-                          ? 'bg-amber-500/10 border-amber-500/50 text-white'
-                          : 'bg-[#111114] border-white/[0.08] text-zinc-400 hover:text-white hover:border-white/20'
+                          ? 'bg-amber-500/[0.12] border-amber-400/50 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_12px_30px_rgba(245,158,11,0.16)]'
+                          : 'bg-white/[0.03] border-white/[0.09] text-white/60 hover:text-white hover:bg-white/[0.06] hover:border-white/20'
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -1015,10 +1017,10 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                           <span>Wedding</span>
                         </span>
                         {weddingEventType === 'WEDDING' && (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Active</span>
+                          <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/30">Active</span>
                         )}
                       </div>
-                      <p className="text-[11px] text-zinc-400 mt-1.5">
+                      <p className="text-[11px] text-white/55 mt-1.5">
                         Warm celebratory guest ordering experience.
                       </p>
                     </button>
@@ -1026,22 +1028,22 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                     <button
                       type="button"
                       onClick={() => setWeddingEventType('EVENT')}
-                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+                      className={`p-4 rounded-2xl border text-left transition-all duration-300 ease-[cubic-bezier(.16,1,.3,1)] cursor-pointer active:scale-[0.985] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3b82f6]/60 ${
                         weddingEventType === 'EVENT'
-                          ? 'bg-indigo-500/10 border-indigo-500/50 text-white'
-                          : 'bg-[#111114] border-white/[0.08] text-zinc-400 hover:text-white hover:border-white/20'
+                          ? 'bg-[#3b82f6]/[0.14] border-[#3b82f6]/60 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_12px_30px_rgba(59,130,246,0.18)]'
+                          : 'bg-white/[0.03] border-white/[0.09] text-white/60 hover:text-white hover:bg-white/[0.06] hover:border-white/20'
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-semibold flex items-center gap-2">
-                          <Building2 className="w-4 h-4 text-indigo-400" />
+                          <Building2 className="w-4 h-4 text-[#60a5fa]" />
                           <span>Professional Event</span>
                         </span>
                         {weddingEventType === 'EVENT' && (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Active</span>
+                          <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-[#3b82f6]/25 text-blue-200 border border-[#3b82f6]/40">Active</span>
                         )}
                       </div>
-                      <p className="text-[11px] text-zinc-400 mt-1.5">
+                      <p className="text-[11px] text-white/55 mt-1.5">
                         Clean executive dashboard for conferences & galas.
                       </p>
                     </button>
@@ -1049,7 +1051,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                 </div>
 
                 {/* 2. Name, Location, Time, Duration, Tables & Guests */}
-                <div className="space-y-4 p-4 bg-[#0b0d12] rounded-xl border border-[#1d222d]">
+                <div className="space-y-4 p-5 bg-white/[0.03] backdrop-blur-xl rounded-3xl border border-white/[0.10] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-slate-300">
                       {weddingEventType === 'WEDDING' ? 'Wedding Name *' : 'Event Name *'}
@@ -1581,7 +1583,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                   type="button"
                   onClick={handlePrevStep}
                   disabled={isSubmitting}
-                  className="px-4 py-2.5 rounded-full border border-white/[0.12] hover:border-white/30 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-medium text-slate-200 hover:text-white transition-all cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2.5 rounded-full border border-white/[0.14] hover:border-white/30 bg-white/[0.05] hover:bg-white/[0.10] text-xs font-medium text-white/80 hover:text-white transition-all cursor-pointer flex items-center gap-1.5 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] active:scale-[0.97]"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
@@ -1594,7 +1596,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  className="group px-6 py-2.5 rounded-full bg-[#3d7bff] hover:bg-[#528bff] text-white font-semibold text-xs transition-all duration-200 shadow-[0_8px_28px_rgba(61,123,255,0.35)] hover:shadow-[0_10px_32px_rgba(61,123,255,0.5)] cursor-pointer flex items-center gap-2"
+                  className="group px-7 py-2.5 rounded-full bg-gradient-to-b from-[#4f8dff] to-[#2563eb] hover:from-[#609bff] hover:to-[#3b82f6] text-white font-semibold text-xs transition-all duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_10px_28px_rgba(59,130,246,0.4)] cursor-pointer flex items-center gap-2 active:scale-[0.97]"
                 >
                   <span>Continue</span>
                   <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -1604,7 +1606,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                   type="button"
                   onClick={handleSubmitApplication}
                   disabled={isSubmitting}
-                  className="group px-6 py-2.5 rounded-full bg-[#3d7bff] hover:bg-[#528bff] text-white font-semibold text-xs transition-all duration-200 shadow-[0_8px_28px_rgba(61,123,255,0.35)] disabled:opacity-50 cursor-pointer flex items-center gap-2"
+                  className="group px-7 py-2.5 rounded-full bg-gradient-to-b from-[#4f8dff] to-[#2563eb] hover:from-[#609bff] hover:to-[#3b82f6] text-white font-semibold text-xs transition-all duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_10px_28px_rgba(59,130,246,0.4)] disabled:opacity-50 cursor-pointer flex items-center gap-2 active:scale-[0.97]"
                 >
                   <span>
                     {businessType === 'WEDDING_ORDERING'
