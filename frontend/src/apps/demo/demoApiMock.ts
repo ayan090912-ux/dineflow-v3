@@ -41,6 +41,7 @@ function buildSeedData(preset: DemoPresetType) {
     cuisine: preset === 'FOOD_CART' ? 'Street Food & Rolls' : 'Multi-Cuisine & Lounge',
     businessType: preset === 'FOOD_CART' ? 'FOOD_CART' : preset === 'BAR' ? 'BAR' : 'RESTAURANT',
     hasBar: preset !== 'FOOD_CART',
+    hasHookah: preset !== 'FOOD_CART',
     hasTables: true,
     hasKitchen: true,
     hasWaiter: preset !== 'FOOD_CART',
@@ -94,6 +95,7 @@ function buildSeedData(preset: DemoPresetType) {
           { id: 'cat-5', restaurantId: restId, name: 'Mocktails & Beverages', sortOrder: 5, isActive: true } as any,
           { id: 'cat-6', restaurantId: restId, name: 'Craft Cocktails & Bar', sortOrder: 6, isActive: true } as any,
           { id: 'cat-7', restaurantId: restId, name: 'Desserts', sortOrder: 7, isActive: true } as any,
+          { id: 'cat-8', restaurantId: restId, name: 'Hookah & Shisha Lounge', sortOrder: 8, isActive: true } as any,
         ];
 
   const menuItems: MenuItem[] =
@@ -364,6 +366,9 @@ function buildSeedData(preset: DemoPresetType) {
             isVeg: true,
             isAvailable: true,
             station: 'BAR',
+            targetDestination: 'BAR',
+            barCategory: 'Mocktails',
+            isAlcoholic: false,
             prepTimeMinutes: 4,
           } as any,
           {
@@ -377,6 +382,9 @@ function buildSeedData(preset: DemoPresetType) {
             isVeg: true,
             isAvailable: true,
             station: 'BAR',
+            targetDestination: 'BAR',
+            barCategory: 'Mocktails',
+            isAlcoholic: false,
             prepTimeMinutes: 4,
           } as any,
           {
@@ -390,6 +398,9 @@ function buildSeedData(preset: DemoPresetType) {
             isVeg: true,
             isAvailable: true,
             station: 'BAR',
+            targetDestination: 'BAR',
+            barCategory: 'Mocktails',
+            isAlcoholic: false,
             prepTimeMinutes: 5,
           } as any,
           {
@@ -403,6 +414,9 @@ function buildSeedData(preset: DemoPresetType) {
             isVeg: true,
             isAvailable: true,
             station: 'BAR',
+            targetDestination: 'BAR',
+            barCategory: 'Mocktails',
+            isAlcoholic: false,
             prepTimeMinutes: 3,
           } as any,
           {
@@ -416,6 +430,9 @@ function buildSeedData(preset: DemoPresetType) {
             isVeg: true,
             isAvailable: true,
             station: 'BAR',
+            targetDestination: 'BAR',
+            barCategory: 'Mocktails',
+            isAlcoholic: false,
             prepTimeMinutes: 4,
           } as any,
           // Craft Cocktails & Bar
@@ -430,6 +447,9 @@ function buildSeedData(preset: DemoPresetType) {
             isVeg: true,
             isAvailable: true,
             station: 'BAR',
+            targetDestination: 'BAR',
+            barCategory: 'Whiskey',
+            isAlcoholic: true,
             prepTimeMinutes: 5,
           } as any,
           {
@@ -443,6 +463,9 @@ function buildSeedData(preset: DemoPresetType) {
             isVeg: true,
             isAvailable: true,
             station: 'BAR',
+            targetDestination: 'BAR',
+            barCategory: 'Gin',
+            isAlcoholic: true,
             prepTimeMinutes: 4,
           } as any,
           {
@@ -456,6 +479,9 @@ function buildSeedData(preset: DemoPresetType) {
             isVeg: true,
             isAvailable: true,
             station: 'BAR',
+            targetDestination: 'BAR',
+            barCategory: 'Cocktails',
+            isAlcoholic: true,
             prepTimeMinutes: 5,
           } as any,
           {
@@ -469,6 +495,9 @@ function buildSeedData(preset: DemoPresetType) {
             isVeg: true,
             isAvailable: true,
             station: 'BAR',
+            targetDestination: 'BAR',
+            barCategory: 'Beer',
+            isAlcoholic: true,
             prepTimeMinutes: 3,
           } as any,
           // Desserts
@@ -483,7 +512,65 @@ function buildSeedData(preset: DemoPresetType) {
             isVeg: true,
             isAvailable: true,
             station: 'KITCHEN',
+            targetDestination: 'KITCHEN',
             prepTimeMinutes: 6,
+          } as any,
+          // Hookah & Shisha Lounge
+          {
+            id: 'item-23',
+            restaurantId: restId,
+            categoryId: 'cat-8',
+            name: 'Double Apple Classic Hookah',
+            description: 'Traditional sweet red & green apple blend with aniseed notes and coconut coals.',
+            price: 850,
+            image: 'https://images.unsplash.com/photo-1511193311914-0346f16efe90?w=300&auto=format&fit=crop&q=80',
+            isVeg: true,
+            isAvailable: true,
+            station: 'HOOKAH',
+            targetDestination: 'HOOKAH',
+            prepTimeMinutes: 10,
+          } as any,
+          {
+            id: 'item-24',
+            restaurantId: restId,
+            categoryId: 'cat-8',
+            name: 'Brain Freezer Mint & Paan',
+            description: 'Icy menthol, Calcutta paan & sweet cardamom cloud session in a chilled base.',
+            price: 950,
+            image: 'https://images.unsplash.com/photo-1511193311914-0346f16efe90?w=300&auto=format&fit=crop&q=80',
+            isVeg: true,
+            isAvailable: true,
+            station: 'HOOKAH',
+            targetDestination: 'HOOKAH',
+            prepTimeMinutes: 10,
+          } as any,
+          {
+            id: 'item-25',
+            restaurantId: restId,
+            categoryId: 'cat-8',
+            name: 'Blueberry Mint Fusion',
+            description: 'Rich wild blueberry layered with crisp peppermint finish.',
+            price: 900,
+            image: 'https://images.unsplash.com/photo-1511193311914-0346f16efe90?w=300&auto=format&fit=crop&q=80',
+            isVeg: true,
+            isAvailable: true,
+            station: 'HOOKAH',
+            targetDestination: 'HOOKAH',
+            prepTimeMinutes: 10,
+          } as any,
+          {
+            id: 'item-26',
+            restaurantId: restId,
+            categoryId: 'cat-8',
+            name: 'Commissioner Grape & Mint',
+            description: 'Dark Concord grape paired with fresh garden mint in a ceramic chillum.',
+            price: 980,
+            image: 'https://images.unsplash.com/photo-1511193311914-0346f16efe90?w=300&auto=format&fit=crop&q=80',
+            isVeg: true,
+            isAvailable: true,
+            station: 'HOOKAH',
+            targetDestination: 'HOOKAH',
+            prepTimeMinutes: 10,
           } as any,
         ];
 
@@ -626,7 +713,7 @@ function jsonResp(data: unknown, status = 200): Response {
   });
 }
 
-const STORAGE_PREFIX = 'dinely_demo_state_';
+const STORAGE_PREFIX = 'dinely_demo_state_v2_';
 
 function saveDemoState(preset: DemoPresetType) {
   if (typeof window === 'undefined') return;
