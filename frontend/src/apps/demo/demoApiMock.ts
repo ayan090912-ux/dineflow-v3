@@ -83,10 +83,10 @@ function buildSeedData(preset: DemoPresetType) {
   const categories: MenuCategory[] =
     preset === 'FOOD_CART'
       ? [
-          { id: 'cat-1', restaurantId: restId, name: 'Kathi Rolls & Wraps', sortOrder: 1, isActive: true } as any,
-          { id: 'cat-2', restaurantId: restId, name: 'Street Chaat & Snacks', sortOrder: 2, isActive: true } as any,
-          { id: 'cat-5', restaurantId: restId, name: 'Chai, Lassi & Coolers', sortOrder: 3, isActive: true } as any,
-        ]
+        { id: 'cat-1', restaurantId: restId, name: 'Kathi Rolls & Wraps', sortOrder: 1, isActive: true } as any,
+        { id: 'cat-2', restaurantId: restId, name: 'Street Chaat & Snacks', sortOrder: 2, isActive: true } as any,
+        { id: 'cat-5', restaurantId: restId, name: 'Chai, Lassi & Coolers', sortOrder: 3, isActive: true } as any,
+      ]
       : [
           { id: 'cat-1', restaurantId: restId, name: 'Indian Starters & Tandoor', sortOrder: 1, isActive: true } as any,
           { id: 'cat-2', restaurantId: restId, name: 'Indian Main Course', sortOrder: 2, isActive: true } as any,
@@ -101,98 +101,98 @@ function buildSeedData(preset: DemoPresetType) {
   const menuItems: MenuItem[] =
     preset === 'FOOD_CART'
       ? [
-          {
-            id: 'item-fc-1',
-            restaurantId: restId,
-            categoryId: 'cat-1',
-            name: 'Paneer Tikka Kathi Roll',
-            description: 'Char-grilled smoky paneer, mint chutney & pickled onions wrapped in flaky paratha.',
-            price: 180,
-            image: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=300&auto=format&fit=crop&q=80',
-            isVeg: true,
-            isAvailable: true,
-            station: 'KITCHEN',
-            prepTimeMinutes: 7,
-          } as any,
-          {
-            id: 'item-fc-2',
-            restaurantId: restId,
-            categoryId: 'cat-1',
-            name: 'Double Egg Chicken Tikka Roll',
-            description: 'Spiced tandoori chicken & egg-griddled laccha paratha with kasundi.',
-            price: 220,
-            image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=300&auto=format&fit=crop&q=80',
-            isVeg: false,
-            isAvailable: true,
-            station: 'KITCHEN',
-            prepTimeMinutes: 8,
-          } as any,
-          {
-            id: 'item-fc-3',
-            restaurantId: restId,
-            categoryId: 'cat-2',
-            name: 'Mumbai Masala Vada Pav (2 pcs)',
-            description: 'Crispy batata vada in soft pav with dry garlic thecha & fried green chilli.',
-            price: 90,
-            image: 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=300&auto=format&fit=crop&q=80',
-            isVeg: true,
-            isAvailable: true,
-            station: 'KITCHEN',
-            prepTimeMinutes: 5,
-          } as any,
-          {
-            id: 'item-fc-4',
-            restaurantId: restId,
-            categoryId: 'cat-2',
-            name: 'Pani Puri Shots (8 pcs)',
-            description: 'Crisp puris stuffed with spiced ragda, mint-coriander & sweet tamarind water.',
-            price: 110,
-            image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&auto=format&fit=crop&q=80',
-            isVeg: true,
-            isAvailable: true,
-            station: 'KITCHEN',
-            prepTimeMinutes: 4,
-          } as any,
-          {
-            id: 'item-fc-5',
-            restaurantId: restId,
-            categoryId: 'cat-5',
-            name: 'Cutting Masala Chai',
-            description: 'Strong Assam tea brewed with crushed ginger, cardamom & whole milk.',
-            price: 50,
-            image: 'https://images.unsplash.com/photo-1561336313-0bd5e0b27ec8?w=300&auto=format&fit=crop&q=80',
-            isVeg: true,
-            isAvailable: true,
-            station: 'BAR',
-            prepTimeMinutes: 3,
-          } as any,
-          {
-            id: 'item-fc-6',
-            restaurantId: restId,
-            categoryId: 'cat-5',
-            name: 'Alphonso Mango Lassi',
-            description: 'Thick chilled yogurt blended with Ratnagiri mango & saffron.',
-            price: 140,
-            image: 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=300&auto=format&fit=crop&q=80',
-            isVeg: true,
-            isAvailable: true,
-            station: 'BAR',
-            prepTimeMinutes: 3,
-          } as any,
-          {
-            id: 'item-fc-7',
-            restaurantId: restId,
-            categoryId: 'cat-5',
-            name: 'Kala Khatta Nimbu Cooler',
-            description: 'Tangy jamun-kokum street cooler with crushed ice & black salt.',
-            price: 110,
-            image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=300&auto=format&fit=crop&q=80',
-            isVeg: true,
-            isAvailable: true,
-            station: 'BAR',
-            prepTimeMinutes: 3,
-          } as any,
-        ]
+        {
+          id: 'item-fc-1',
+          restaurantId: restId,
+          categoryId: 'cat-1',
+          name: 'Paneer Tikka Kathi Roll',
+          description: 'Char-grilled smoky paneer, mint chutney & pickled onions wrapped in flaky paratha.',
+          price: 180,
+          image: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=300&auto=format&fit=crop&q=80',
+          isVeg: true,
+          isAvailable: true,
+          station: 'KITCHEN',
+          prepTimeMinutes: 7,
+        } as any,
+        {
+          id: 'item-fc-2',
+          restaurantId: restId,
+          categoryId: 'cat-1',
+          name: 'Double Egg Chicken Tikka Roll',
+          description: 'Spiced tandoori chicken & egg-griddled laccha paratha with kasundi.',
+          price: 220,
+          image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=300&auto=format&fit=crop&q=80',
+          isVeg: false,
+          isAvailable: true,
+          station: 'KITCHEN',
+          prepTimeMinutes: 8,
+        } as any,
+        {
+          id: 'item-fc-3',
+          restaurantId: restId,
+          categoryId: 'cat-2',
+          name: 'Mumbai Masala Vada Pav (2 pcs)',
+          description: 'Crispy batata vada in soft pav with dry garlic thecha & fried green chilli.',
+          price: 90,
+          image: 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=300&auto=format&fit=crop&q=80',
+          isVeg: true,
+          isAvailable: true,
+          station: 'KITCHEN',
+          prepTimeMinutes: 5,
+        } as any,
+        {
+          id: 'item-fc-4',
+          restaurantId: restId,
+          categoryId: 'cat-2',
+          name: 'Pani Puri Shots (8 pcs)',
+          description: 'Crisp puris stuffed with spiced ragda, mint-coriander & sweet tamarind water.',
+          price: 110,
+          image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&auto=format&fit=crop&q=80',
+          isVeg: true,
+          isAvailable: true,
+          station: 'KITCHEN',
+          prepTimeMinutes: 4,
+        } as any,
+        {
+          id: 'item-fc-5',
+          restaurantId: restId,
+          categoryId: 'cat-5',
+          name: 'Cutting Masala Chai',
+          description: 'Strong Assam tea brewed with crushed ginger, cardamom & whole milk.',
+          price: 50,
+          image: 'https://images.unsplash.com/photo-1561336313-0bd5e0b27ec8?w=300&auto=format&fit=crop&q=80',
+          isVeg: true,
+          isAvailable: true,
+          station: 'BAR',
+          prepTimeMinutes: 3,
+        } as any,
+        {
+          id: 'item-fc-6',
+          restaurantId: restId,
+          categoryId: 'cat-5',
+          name: 'Alphonso Mango Lassi',
+          description: 'Thick chilled yogurt blended with Ratnagiri mango & saffron.',
+          price: 140,
+          image: 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=300&auto=format&fit=crop&q=80',
+          isVeg: true,
+          isAvailable: true,
+          station: 'BAR',
+          prepTimeMinutes: 3,
+        } as any,
+        {
+          id: 'item-fc-7',
+          restaurantId: restId,
+          categoryId: 'cat-5',
+          name: 'Kala Khatta Nimbu Cooler',
+          description: 'Tangy jamun-kokum street cooler with crushed ice & black salt.',
+          price: 110,
+          image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=300&auto=format&fit=crop&q=80',
+          isVeg: true,
+          isAvailable: true,
+          station: 'BAR',
+          prepTimeMinutes: 3,
+        } as any,
+      ]
       : [
           // Indian Starters & Tandoor
           {
@@ -780,6 +780,28 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
   if (!forceReset) {
     syncDemoStateFromStorage(preset);
   }
+  if (typeof window !== 'undefined' && preset !== 'FOOD_CART') {
+    const urlTable = new URLSearchParams(window.location.search).get('table');
+    if (urlTable) {
+      const cleanNum = urlTable.replace(/^Table\s+/i, '').trim();
+      const exists = api.tables.some(
+        (t: any) =>
+          String(t.tableNumber).toLowerCase() === cleanNum.toLowerCase() ||
+          String(t.name).toLowerCase() === urlTable.toLowerCase()
+      );
+      if (!exists && cleanNum) {
+        api.tables.push({
+          id: `tbl-qr-${cleanNum.replace(/\s+/g, '_')}`,
+          restaurantId: seed.restaurant.id,
+          tableNumber: cleanNum,
+          name: `Table ${cleanNum}`,
+          capacity: 4,
+          status: 'AVAILABLE',
+          qrToken: `demo-qr-${cleanNum}`,
+        } as any);
+      }
+    }
+  }
   saveDemoState(preset);
   api.currentUsersByScope.OWNER = seed.ownerUser;
   api.currentUsersByScope.STAFF = seed.ownerUser;
@@ -811,7 +833,7 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
     const method = (init?.method || 'GET').toUpperCase();
     let body: any = {};
     if (init?.body && typeof init.body === 'string') {
-      try { body = JSON.parse(init.body); } catch {}
+      try { body = JSON.parse(init.body); } catch { }
     }
 
     const u = new URL(urlStr, window.location.origin);

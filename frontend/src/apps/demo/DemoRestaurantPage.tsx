@@ -37,6 +37,9 @@ const BarApp = lazy(() =>
 const CustomerApp = lazy(() =>
   import('../customer/CustomerApp').then((m) => ({ default: m.CustomerApp }))
 );
+const CartCustomerApp = lazy(() =>
+  import('../cart/CartCustomerApp').then((m) => ({ default: m.CartCustomerApp }))
+);
 const KitchenETADashboard = lazy(() =>
   import('../restaurant/KitchenETADashboard').then((m) => ({
     default: m.KitchenETADashboard,
@@ -427,7 +430,27 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
             />
           )}
 
-          {activeView === 'customer' && (
+          {activeView === 'customer' && selectedPreset === 'FOOD_CART' && (
+            <div className="bg-[#090A0F] min-h-screen">
+              <div className="max-w-md mx-auto py-4 px-3">
+                <div className="mb-3 flex items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+                  <button
+                    onClick={() => switchView('owner')}
+                    className="inline-flex items-center gap-1.5 text-xs text-white/75 hover:text-white transition-colors"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back to OS</span>
+                  </button>
+                  <span className="text-xs font-medium text-emerald-300">Counter QR Menu</span>
+                </div>
+                <div className="rounded-3xl overflow-hidden border border-white/15 shadow-2xl">
+                  <CartCustomerApp business={demoRestaurant} />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeView === 'customer' && selectedPreset !== 'FOOD_CART' && (
             <div className="bg-[#090A0F] min-h-[calc(100vh-52px)]">
               <div className="max-w-md mx-auto py-4 px-3">
                 <div className="mb-3 flex items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
