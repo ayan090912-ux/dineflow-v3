@@ -778,6 +778,9 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
   api.customerRequests = [...seed.customerRequests];
   api.bills = [];
   api.notifications = [];
+  if (typeof (api as any).invalidateQueryCache === 'function') {
+    (api as any).invalidateQueryCache();
+  }
   if (!forceReset) {
     syncDemoStateFromStorage(preset);
   }

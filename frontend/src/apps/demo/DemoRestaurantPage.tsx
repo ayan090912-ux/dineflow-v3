@@ -481,7 +481,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
                   </select>
                 </div>
                 <div className="rounded-3xl overflow-hidden border border-white/15 shadow-2xl">
-                  <CustomerApp key={customerTable} tableNumber={customerTable} restaurantId={demoRestaurant.id} />
+                  <CustomerApp key={customerTable} tableNumber={customerTable} restaurantId={demoRestaurant.id} restaurant={demoRestaurant} />
                 </div>
               </div>
             </div>
