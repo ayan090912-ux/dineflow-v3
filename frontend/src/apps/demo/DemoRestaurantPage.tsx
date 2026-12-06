@@ -96,21 +96,6 @@ const VENUE_OPTIONS: Array<{
       'Menu, Pricing & Day Settlement',
     ],
   },
-  {
-    id: 'BAR',
-    title: 'Bar & Lounge OS',
-    subtitle: 'Craft Cocktails, Taps & Bottle Stock',
-    description:
-      'Tailored for bars, pubs, and lounges: dedicated Bar Terminal, drink & spirit catalog, bottle/keg inventory tracking, and age-verified QR table ordering.',
-    badge: 'NIGHTLIFE',
-    accent: 'from-purple-500/20 to-fuchsia-500/5 border-purple-500/30',
-    icon: <Wine className="w-6 h-6 text-purple-400" />,
-    highlights: [
-      'Bar Terminal & Drink Ticket Queue',
-      'Bottle & Draught Stock Control',
-      '21+ Verified Customer QR Menu',
-    ],
-  },
 ];
 
 export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
@@ -334,7 +319,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
             {VENUE_OPTIONS.map((option) => (
               <div
                 key={option.id}
