@@ -62,10 +62,10 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
   return (
     <>
       <header
-        className={`sticky top-0 z-50 w-full transition-all duration-300 ${
+        className={`sticky top-0 z-50 w-full transition-all duration-300 backdrop-blur-2xl backdrop-saturate-150 border-b ${
           isScrolled
-            ? 'bg-[#0b0d11]/85 backdrop-blur-xl border-b border-white/[0.08] shadow-lg shadow-black/40 py-3.5'
-            : 'bg-transparent py-5 sm:py-6'
+            ? 'bg-[#090b10]/75 border-white/[0.12] shadow-[0_12px_40px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] py-3.5'
+            : 'bg-[#090b10]/45 border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] py-4 sm:py-5'
         }`}
       >
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 flex items-center justify-between">
@@ -103,13 +103,13 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-2" aria-label="Main navigation">
-            <div className="flex items-center gap-1 rounded-full bg-white/[0.07] px-2 py-1.5 backdrop-blur-xl border border-white/[0.08]">
+            <div className="flex items-center gap-1 rounded-full bg-white/[0.06] px-2 py-1.5 backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_8px_28px_rgba(0,0,0,0.35)]">
               {navLinks.map((link) => (
                 <a
                   key={link.id}
                   href={`#${link.id}`}
                   onClick={(e) => handleLinkClick(e, link.id)}
-                  className="rounded-full px-4 py-1.5 text-[13px] font-medium text-white/70 transition-all duration-150 hover:bg-white/[0.10] hover:text-white"
+                  className="rounded-full px-4 py-1.5 text-[13px] font-medium text-white/75 transition-all duration-150 hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   {link.label}
                 </a>
@@ -118,7 +118,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenDemo}
-                  className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-amber-300 transition-all duration-150 hover:bg-amber-500/15 cursor-pointer bg-transparent border-none"
+                  className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-amber-200 bg-amber-400/[0.12] border border-amber-300/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] transition-all duration-150 hover:bg-amber-400/[0.22] hover:text-amber-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/50"
                 >
                   See the Demo
                 </button>
@@ -131,7 +131,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
                 type="button"
                 onClick={onLogin}
                 id="nav-owner-login-btn"
-                className="rounded-full px-3.5 py-2 text-[13px] font-medium text-white/75 transition-colors hover:text-white hover:bg-white/[0.08] cursor-pointer bg-transparent border-none"
+                className="rounded-full px-3.5 py-2 text-[13px] font-medium text-white/80 transition-all hover:text-white bg-white/[0.04] hover:bg-white/[0.10] backdrop-blur-xl border border-white/[0.10] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 Owner Login
               </button>
@@ -139,7 +139,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
                 type="button"
                 onClick={onStaffLogin || (() => window.location.href = '/staff/login')}
                 id="nav-staff-login-btn"
-                className="rounded-full px-3.5 py-2 text-[13px] font-medium text-emerald-400 hover:text-emerald-300 transition-colors hover:bg-emerald-500/[0.1] cursor-pointer bg-transparent border border-emerald-500/25"
+                className="rounded-full px-3.5 py-2 text-[13px] font-medium text-emerald-300 hover:text-emerald-200 transition-all bg-emerald-500/[0.08] hover:bg-emerald-500/[0.16] backdrop-blur-xl border border-emerald-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/40"
               >
                 Staff Login
               </button>
@@ -148,8 +148,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
                   type="button"
                   onClick={onOpenWorkspace}
                   id="nav-my-workspace-btn"
-                  className="rounded-full px-5 py-2 text-[13px] font-medium text-white transition-all duration-200 hover:opacity-90 hover:scale-[1.01] active:scale-[0.99] cursor-pointer border border-white/[0.14] shadow-sm shadow-black/60"
-                  style={{ background: 'linear-gradient(to bottom, #2B2B2B, #101010)' }}
+                  className="rounded-full px-5 py-2 text-[13px] font-medium text-white transition-all duration-200 bg-white/[0.12] hover:bg-white/[0.18] backdrop-blur-2xl border border-white/[0.2] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_20px_rgba(0,0,0,0.4)] hover:scale-[1.01] active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                 >
                   My Workspace
                 </button>
@@ -158,8 +157,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
                   type="button"
                   onClick={onStartTrial}
                   id="nav-create-rest-btn"
-                  className="group inline-flex items-center gap-2 rounded-full px-5 py-2 text-[13px] font-medium text-white transition-all duration-200 hover:opacity-95 hover:scale-[1.01] active:scale-[0.99] cursor-pointer border border-white/[0.14] shadow-sm shadow-black/60"
-                  style={{ background: 'linear-gradient(to bottom, #2B2B2B, #101010)' }}
+                  className="group inline-flex items-center gap-2 rounded-full px-5 py-2 text-[13px] font-medium text-white transition-all duration-200 bg-white/[0.12] hover:bg-white/[0.18] backdrop-blur-2xl border border-white/[0.2] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_20px_rgba(0,0,0,0.4)] hover:scale-[1.01] active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                 >
                   <span>Create your restaurant</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />

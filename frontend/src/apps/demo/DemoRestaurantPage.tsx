@@ -71,14 +71,15 @@ const VENUE_OPTIONS: Array<{
     title: 'Restaurant OS',
     subtitle: 'Full-Service Dining, Kitchen & Floor',
     description:
-      'Experience the complete multi-station Dinely Restaurant OS: live floorplan & QR tables, menu builder, Kitchen KDS, Waiter Terminal OS, Bar & Hookah stations, and billing.',
-    badge: 'MOST POPULAR',
-    accent: 'from-amber-500/20 to-orange-500/5 border-amber-500/30',
-    icon: <Store className="w-6 h-6 text-amber-400" />,
+      'Complete multi-station OS with 10 QR tables, Indian & bistro menu builder, Kitchen KDS, Waiter Terminal, Bar station, and billing.',
+    badge: 'FULL-SERVICE DINING',
+    accent: 'hover:border-amber-400/35',
+    icon: <Store className="w-5 h-5 text-amber-300" />,
     highlights: [
-      'Owner OS + Floorplan & QR Tables',
-      'Live Customer QR Menu Ordering',
-      'Kitchen KDS & Waiter Terminal OS',
+      'Owner OS & Floorplan',
+      '10 Live QR Tables',
+      'Kitchen KDS',
+      'Waiter OS',
     ],
   },
   {
@@ -86,14 +87,15 @@ const VENUE_OPTIONS: Array<{
     title: 'Food Cart OS',
     subtitle: 'Street Food, QSR & Token Counter',
     description:
-      'Built for fast-moving food carts and quick-service counters: instant QR walk-up menu, live token queue, quick POS billing, and one-tap menu availability toggles.',
-    badge: 'FAST QSR',
-    accent: 'from-emerald-500/20 to-teal-500/5 border-emerald-500/30',
-    icon: <Truck className="w-6 h-6 text-emerald-400" />,
+      'High-speed counter OS with instant walk-up QR ordering, live token queue, quick POS billing, and one-tap menu stock sync.',
+    badge: 'QSR & COUNTER',
+    accent: 'hover:border-emerald-400/35',
+    icon: <Truck className="w-5 h-5 text-emerald-300" />,
     highlights: [
-      'Cart Terminal & Live Order Queue',
-      'Instant Walk-up QR Ordering',
-      'Menu, Pricing & Day Settlement',
+      'Cart Terminal',
+      'Counter QR Menu',
+      'Live Token Queue',
+      'Quick POS',
     ],
   },
 ];
@@ -265,10 +267,19 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   // ── 1. Venue Type Picker Screen ─────────────────────────────────────────────
   if (!selectedPreset || !demoRestaurant) {
     return (
-      <div className="min-h-screen bg-[#090A0F] text-white flex flex-col">
-        {/* Top bar */}
-        <header className="border-b border-white/10 bg-[#0D0F17]/90 backdrop-blur-md">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div className="min-h-screen bg-[#07080C] text-white flex flex-col relative overflow-hidden">
+        {/* Subtle ambient depth for glassmorphism refraction */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[420px] rounded-full bg-amber-500/[0.06] blur-[140px]" />
+          <div className="absolute bottom-[-160px] right-[12%] w-[520px] h-[360px] rounded-full bg-emerald-500/[0.05] blur-[130px]" />
+        </div>
+
+        {/* Frosted glass top bar */}
+        <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#090B10]/65 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => {
@@ -276,17 +287,13 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
                   if (onBack) onBack();
                   else onNavigate?.('/');
                 }}
-                className="inline-flex items-center gap-2 text-sm text-white/70 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-white/75 hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-3.5 h-3.5" />
                 Back
               </button>
-              <div className="h-5 w-px bg-white/10" />
+              <div className="h-4 w-px bg-white/10" />
               <DinelyLogo size="sm" />
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                <Sparkles className="w-3 h-3" />
-                LIVE OS SANDBOX
-              </span>
             </div>
 
             <button
@@ -294,32 +301,30 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
                 if (onCreateRestaurant) onCreateRestaurant();
                 else onNavigate?.('/signup');
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-black font-semibold text-sm transition-colors"
+              className="group inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.1] hover:bg-white/[0.16] backdrop-blur-xl border border-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] text-white font-medium text-[13px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
             >
-              Create Your Restaurant
-              <ArrowRight className="w-4 h-4" />
+              <span>Create your restaurant</span>
+              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
         </header>
 
-        {/* Picker Hero & Cards */}
-        <main className="flex-1 flex flex-col justify-center max-w-6xl mx-auto w-full px-4 sm:px-6 py-12">
-          <div className="text-center max-w-3xl mx-auto mb-12">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-amber-300 mb-4">
-              <Monitor className="w-3.5 h-3.5" />
-              Exact Production OS • No Sign-Up Required
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight mb-4">
-              Choose the Dinely OS you want to test
+        {/* Picker Hero & Bento Glass Cards */}
+        <main className="relative z-10 flex-1 flex flex-col justify-center max-w-5xl mx-auto w-full px-5 sm:px-8 py-14">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-amber-300/85 mb-3">
+              Interactive Production Sandbox
+            </p>
+            <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-white mb-4 leading-[1.12]">
+              Experience Dinely OS live
             </h1>
-            <p className="text-base sm:text-lg text-white/65">
-              Launch a live, isolated replica of our actual platform. Add menu items, create or
-              delete tables &amp; QR codes, scan to place real orders, and watch them hit Kitchen &amp;
-              Waiter terminals. Click Reset Demo anytime to restore defaults.
+            <p className="text-[15px] sm:text-base text-white/60 leading-relaxed">
+              Launch a full replica of our operating system. Edit menus, create QR tables, and
+              place test orders straight to Kitchen &amp; Waiter terminals.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {VENUE_OPTIONS.map((option) => (
               <div
                 key={option.id}
@@ -332,40 +337,43 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
                     launchPreset(option.id, 'owner');
                   }
                 }}
-                className={`group cursor-pointer rounded-2xl border bg-gradient-to-b ${option.accent} p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/50`}
+                className={`group cursor-pointer rounded-3xl border border-white/[0.11] ${option.accent} bg-white/[0.035] backdrop-blur-2xl backdrop-saturate-150 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.1)] p-7 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40`}
               >
                 <div>
-                  <div className="flex items-center justify-between mb-5">
-                    <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="w-11 h-11 rounded-2xl bg-white/[0.06] border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-center">
                       {option.icon}
                     </div>
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider bg-white/10 text-white/90">
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-medium tracking-wider bg-white/[0.06] border border-white/[0.1] text-white/70">
                       {option.badge}
                     </span>
                   </div>
 
-                  <h2 className="text-xl font-bold text-white mb-1">{option.title}</h2>
-                  <p className="text-xs font-medium text-white/60 mb-3">{option.subtitle}</p>
-                  <p className="text-sm text-white/75 leading-relaxed mb-5">
+                  <h2 className="text-xl font-semibold tracking-tight text-white mb-1">
+                    {option.title}
+                  </h2>
+                  <p className="text-xs font-medium text-white/50 mb-3.5">{option.subtitle}</p>
+                  <p className="text-sm text-white/70 leading-relaxed mb-6">
                     {option.description}
                   </p>
 
-                  <ul className="space-y-2 mb-6">
+                  <div className="flex flex-wrap gap-2 mb-7">
                     {option.highlights.map((item) => (
-                      <li
+                      <span
                         key={item}
-                        className="flex items-center gap-2 text-xs text-white/80"
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/[0.04] border border-white/[0.08] text-white/75"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
                         {item}
-                      </li>
+                      </span>
                     ))}
-                  </ul>
+                  </div>
                 </div>
 
-                <div className="pt-4 border-t border-white/10 flex items-center justify-between text-sm font-semibold text-white group-hover:text-amber-300 transition-colors">
+                <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between text-[13px] font-medium text-white/90 group-hover:text-white transition-colors">
                   <span>Launch {option.title}</span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  <span className="w-7 h-7 rounded-full bg-white/[0.06] border border-white/[0.1] flex items-center justify-center group-hover:bg-white/[0.14] transition-colors">
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
                 </div>
               </div>
             ))}
