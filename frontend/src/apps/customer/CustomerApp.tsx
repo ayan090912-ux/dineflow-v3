@@ -101,8 +101,9 @@ export const isHookahProduct = (item: any): boolean => {
   );
 };
 
-export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
+export const CustomerApp: React.FC<{ tableNumber?: string; restaurantId?: string }> = ({
   tableNumber = 'Table 01',
+  restaurantId: propRestaurantId,
 }) => {
   const { theme, formatPrice, setTheme } = useTheme();
   const [currentMenuTab, setCurrentMenuTab] = useState<'FOOD' | 'BAR' | 'HOOKAH'>(() => {
@@ -761,9 +762,10 @@ export const CustomerApp: React.FC<{ tableNumber?: string }> = ({
         r = await api.resolveRestaurantBySlug(urlTenantParam);
       }
 
-      // 3. Resolve from explicit restaurant ID param
-      if (!r && urlRestParam) {
-        r = await api.getRestaurantDetails(urlRestParam);
+      // 3. Resolve from explicit restaurant ID param (or prop fallback)
+      const effectiveRestParam = urlRestParam || propRestaurantId;
+      if (!r && effectiveRestParam) {
+        r = await api.getRestaurantDetails(effectiveRestParam);
       }
 
       // 4. Resolve from table ID if encoded with restaurant ID (tbl-{restaurantId}-table_XX)
