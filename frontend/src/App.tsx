@@ -38,6 +38,7 @@ const BusinessHub = lazy(() => import('./apps/hub/BusinessHub').then(m => ({ def
 const BarApp = lazy(() => import('./apps/bar/BarApp').then(m => ({ default: m.BarApp })));
 const CartApp = lazy(() => import('./apps/cart/CartApp').then(m => ({ default: m.CartApp })));
 const CartCustomerApp = lazy(() => import('./apps/cart/CartCustomerApp').then(m => ({ default: m.CartCustomerApp })));
+const DemoRestaurantPage = lazy(() => import('./apps/demo/DemoRestaurantPage').then(m => ({ default: m.DemoRestaurantPage })));
 
 function RouteLoadingFallback() {
   return (
@@ -1469,6 +1470,16 @@ function AppContent() {
             </button>
           </div>
         </div>
+      );
+    }
+
+    // 1b. Public Interactive Demo Restaurant (/demo)
+    if (cleanPath === '/demo' || cleanPath === '/demo-restaurant') {
+      return (
+        <DemoRestaurantPage
+          onBackHome={() => navigateTo('/')}
+          onStartTrial={() => navigateTo('/wizard?mode=create')}
+        />
       );
     }
 

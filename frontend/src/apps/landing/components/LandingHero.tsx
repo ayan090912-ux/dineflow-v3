@@ -12,11 +12,13 @@ import {
 
 interface LandingHeroProps {
   onStartTrial: () => void;
+  onOpenDemo?: () => void;
   onSeeHowItWorks: () => void;
 }
 
 export const LandingHero: React.FC<LandingHeroProps> = ({
   onStartTrial,
+  onOpenDemo,
   onSeeHowItWorks,
 }) => {
   return (
@@ -75,6 +77,15 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               >
                 <span>Create your restaurant</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenDemo || onSeeHowItWorks}
+                className="inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-[14px] font-semibold text-amber-300 transition-all duration-200 hover:bg-amber-500/20 cursor-pointer bg-amber-500/10 backdrop-blur-md border border-amber-500/35"
+              >
+                <span>See the Demo</span>
+                <ArrowRight className="h-4 w-4" />
               </button>
 
               <button

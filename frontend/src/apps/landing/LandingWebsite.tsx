@@ -78,6 +78,7 @@ export const LandingWebsite: React.FC<LandingWebsiteProps> = ({
       <LandingNavbar
         currentUser={currentUser}
         onStartTrial={handleStartTrial}
+        onOpenDemo={() => (onNavigate ? onNavigate('/demo') : (window.location.href = '/demo'))}
         onLogin={onLogin}
         onStaffLogin={onStaffLogin || (() => onNavigate ? onNavigate('/staff/login') : window.location.href = '/staff/login')}
         onOpenWorkspace={handleOpenWorkspace}
@@ -88,6 +89,7 @@ export const LandingWebsite: React.FC<LandingWebsiteProps> = ({
       {/* 2. Cinematic Hero Section */}
       <LandingHero
         onStartTrial={handleStartTrial}
+        onOpenDemo={() => (onNavigate ? onNavigate('/demo') : (window.location.href = '/demo'))}
         onSeeHowItWorks={() => scrollToSection('how-it-works')}
       />
 

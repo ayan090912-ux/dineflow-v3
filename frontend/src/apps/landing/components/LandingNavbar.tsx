@@ -5,6 +5,7 @@ import { DinelyLogo, ProductSwitcher } from '../../../packages/ui';
 interface LandingNavbarProps {
   currentUser?: any;
   onStartTrial: () => void;
+  onOpenDemo?: () => void;
   onLogin: () => void;
   onStaffLogin?: () => void;
   onOpenWorkspace: () => void;
@@ -15,6 +16,7 @@ interface LandingNavbarProps {
 export const LandingNavbar: React.FC<LandingNavbarProps> = ({
   currentUser,
   onStartTrial,
+  onOpenDemo,
   onLogin,
   onStaffLogin,
   onOpenWorkspace,
@@ -112,6 +114,15 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
                   {link.label}
                 </a>
               ))}
+              {onOpenDemo && (
+                <button
+                  type="button"
+                  onClick={onOpenDemo}
+                  className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-amber-300 transition-all duration-150 hover:bg-amber-500/15 cursor-pointer bg-transparent border-none"
+                >
+                  See the Demo
+                </button>
+              )}
             </div>
 
             {/* Auth / Workspace CTAs */}
