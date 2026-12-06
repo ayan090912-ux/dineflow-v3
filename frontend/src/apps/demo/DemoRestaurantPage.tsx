@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ChefHat,
-  Clock,
   Layers,
   Monitor,
   QrCode,
@@ -21,7 +20,9 @@ import { Restaurant } from '../../packages/types';
 import {
   DemoPresetType,
   installDemoEnvironment,
+  resetDemoEnvironment,
   restoreDemoEnvironment,
+  syncDemoStateFromStorage,
 } from './demoApiMock';
 
 const RestaurantApp = lazy(() =>
@@ -48,8 +49,6 @@ const WaiterTerminalOS = lazy(() =>
 );
 
 type DemoView = 'owner' | 'customer' | 'kitchen' | 'waiter';
-
-const INACTIVITY_RESET_SECONDS = 300; // 5 minutes
 
 interface DemoRestaurantPageProps {
   onBack?: () => void;
@@ -114,12 +113,6 @@ const VENUE_OPTIONS: Array<{
   },
 ];
 
-function formatCountdown(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}:${s.toString().padStart(2, '0')}`;
-}
-
 export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   onBack,
   onCreateRestaurant,
@@ -170,9 +163,6 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     initialParams.current.table
   );
   const [sessionKey, setSessionKey] = useState<number>(1);
-  const [secondsLeft, setSecondsLeft] = useState<number>(
-    INACTIVITY_RESET_SECONDS
-  );
   const [resetNotice, setResetNotice] = useState<string | null>(null);
 
   const syncDemoUrl = useCallback(
@@ -206,7 +196,6 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
       setSelectedPreset(preset);
       setDemoRestaurant(seeded);
       setActiveView(view);
-      setSecondsLeft(INACTIVITY_RESET_SECONDS);
       setSessionKey((k) => k + 1);
       setResetNotice(null);
     },
@@ -215,6 +204,9 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
 
   const switchView = useCallback(
     (view: DemoView) => {
+      if (selectedPreset) {
+        syncDemoStateFromStorage(selectedPreset);
+      }
       syncDemoUrl(selectedPreset, view, demoRestaurant?.id, customerTable);
       setActiveView(view);
     },
@@ -224,9 +216,8 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   const handleResetDemo = useCallback(
     (reason?: string) => {
       if (!selectedPreset) return;
-      const seeded = installDemoEnvironment(selectedPreset);
+      const seeded = resetDemoEnvironment(selectedPreset);
       setDemoRestaurant(seeded);
-      setSecondsLeft(INACTIVITY_RESET_SECONDS);
       setSessionKey((k) => k + 1);
       if (reason) {
         setResetNotice(reason);
@@ -244,34 +235,17 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     setActiveView('owner');
   }, [syncDemoUrl]);
 
-  // 5-minute inactivity auto-reset timer
+  // Keep demo state synced across browser tabs (e.g. scanning QR in a new tab)
   useEffect(() => {
     if (!selectedPreset) return;
-
-    let lastActivity = Date.now();
-    const bumpActivity = () => {
-      lastActivity = Date.now();
-      setSecondsLeft(INACTIVITY_RESET_SECONDS);
-    };
-
-    const events = ['mousedown', 'keydown', 'touchstart', 'scroll'];
-    events.forEach((ev) => window.addEventListener(ev, bumpActivity, { passive: true }));
-
-    const interval = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - lastActivity) / 1000);
-      const remaining = Math.max(0, INACTIVITY_RESET_SECONDS - elapsed);
-      setSecondsLeft(remaining);
-      if (remaining === 0) {
-        lastActivity = Date.now();
-        handleResetDemo('Demo automatically reset to default state after 5 minutes of inactivity.');
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === `dinely_demo_state_${selectedPreset}`) {
+        syncDemoStateFromStorage(selectedPreset);
       }
-    }, 1000);
-
-    return () => {
-      events.forEach((ev) => window.removeEventListener(ev, bumpActivity));
-      clearInterval(interval);
     };
-  }, [selectedPreset, handleResetDemo]);
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [selectedPreset]);
 
   const handleInternalNavigate = useCallback(
     (path: string) => {
@@ -356,7 +330,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
             <p className="text-base sm:text-lg text-white/65">
               Launch a live, isolated replica of our actual platform. Add menu items, create or
               delete tables &amp; QR codes, scan to place real orders, and watch them hit Kitchen &amp;
-              Waiter terminals. Everything resets automatically after 5 minutes of inactivity.
+              Waiter terminals. Click Reset Demo anytime to restore defaults.
             </p>
           </div>
 
@@ -429,15 +403,11 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
       {/* Slim Demo Control Banner */}
       <div className="sticky top-0 z-[70] bg-[#0B0D14]/95 backdrop-blur-md border-b border-amber-500/25 px-3 sm:px-5 py-2">
         <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
-          {/* Left: Sandbox status + countdown */}
+          {/* Left: Sandbox status */}
           <div className="flex items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
               <Sparkles className="w-3.5 h-3.5" />
               {venueLabel}
-            </span>
-            <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-white/5 text-white/75 border border-white/10">
-              <Clock className="w-3.5 h-3.5 text-amber-400" />
-              Auto-reset in {formatCountdown(secondsLeft)}
             </span>
           </div>
 

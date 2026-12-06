@@ -626,7 +626,57 @@ function jsonResp(data: unknown, status = 200): Response {
   });
 }
 
-export function installDemoEnvironment(preset: DemoPresetType): Restaurant {
+const STORAGE_PREFIX = 'dinely_demo_state_';
+
+function saveDemoState(preset: DemoPresetType) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(
+      `${STORAGE_PREFIX}${preset}`,
+      JSON.stringify({
+        categories: api.categories,
+        menuItems: api.menuItems,
+        tables: api.tables,
+        orders: api.orders,
+        employees: api.employees,
+        inventory: api.inventory,
+        customerRequests: api.customerRequests,
+        bills: api.bills,
+      })
+    );
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+export function syncDemoStateFromStorage(preset: DemoPresetType): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = localStorage.getItem(`${STORAGE_PREFIX}${preset}`);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.categories)) api.categories = parsed.categories;
+    if (Array.isArray(parsed.menuItems)) api.menuItems = parsed.menuItems;
+    if (Array.isArray(parsed.tables)) api.tables = parsed.tables;
+    if (Array.isArray(parsed.orders)) api.orders = parsed.orders;
+    if (Array.isArray(parsed.employees)) api.employees = parsed.employees;
+    if (Array.isArray(parsed.inventory)) api.inventory = parsed.inventory;
+    if (Array.isArray(parsed.customerRequests)) api.customerRequests = parsed.customerRequests;
+    if (Array.isArray(parsed.bills)) api.bills = parsed.bills;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function resetDemoEnvironment(preset: DemoPresetType): Restaurant {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem(`${STORAGE_PREFIX}${preset}`);
+  }
+  return installDemoEnvironment(preset, true);
+}
+
+export function installDemoEnvironment(preset: DemoPresetType, forceReset = false): Restaurant {
   const seed = buildSeedData(preset);
 
   api.restaurants = [seed.restaurant];
@@ -640,6 +690,10 @@ export function installDemoEnvironment(preset: DemoPresetType): Restaurant {
   api.customerRequests = [...seed.customerRequests];
   api.bills = [];
   api.notifications = [];
+  if (!forceReset) {
+    syncDemoStateFromStorage(preset);
+  }
+  saveDemoState(preset);
   api.currentUsersByScope.OWNER = seed.ownerUser;
   api.currentUsersByScope.STAFF = seed.ownerUser;
   api.currentUsersByScope.KITCHEN = seed.ownerUser;
@@ -697,6 +751,7 @@ export function installDemoEnvironment(preset: DemoPresetType): Restaurant {
       if (method === 'POST') {
         const created = { id: `cat-${Date.now()}`, restaurantId: seed.restaurant.id, isActive: true, sortOrder: api.categories.length + 1, ...body };
         api.categories.push(created);
+        saveDemoState(preset);
         return jsonResp(created, 201);
       }
       return jsonResp(api.categories);
@@ -705,25 +760,57 @@ export function installDemoEnvironment(preset: DemoPresetType): Restaurant {
       if (method === 'POST') {
         const created = { id: `item-${Date.now()}`, restaurantId: seed.restaurant.id, isAvailable: true, isVeg: true, station: 'KITCHEN', ...body };
         api.menuItems.unshift(created);
+        saveDemoState(preset);
         return jsonResp(created, 201);
       }
       if (method === 'PATCH' || method === 'PUT') {
         const id = p.split('/').pop();
         api.menuItems = api.menuItems.map((m) => (m.id === id ? { ...m, ...body } : m));
+        saveDemoState(preset);
         return jsonResp(api.menuItems.find((m) => m.id === id) || {});
       }
       if (method === 'DELETE') {
         const id = p.split('/').pop();
         api.menuItems = api.menuItems.filter((m) => m.id !== id);
+        saveDemoState(preset);
         return jsonResp({ ok: true });
       }
       return jsonResp({ categories: api.categories, items: api.menuItems });
     }
 
+    // Active Table Sessions & Per-Table Session (MUST come before /tables!)
+    if (p.includes('/active-sessions')) {
+      const sessions = api.tables
+        .filter((t: any) => t.status === 'OCCUPIED')
+        .map((t: any) => ({
+          id: `sess-demo-${t.id}`,
+          restaurant_id: seed.restaurant.id,
+          table_id: t.id,
+          table_number: t.tableNumber || t.name,
+          status: 'ACTIVE',
+          session_started_at: new Date().toISOString(),
+        }));
+      return jsonResp(sessions);
+    }
+    if (p.includes('/session')) {
+      const parts = p.split('/');
+      const tblIdx = parts.indexOf('tables');
+      const tblId = tblIdx >= 0 && parts[tblIdx + 1] ? decodeURIComponent(parts[tblIdx + 1]) : 'tbl-1';
+      const tblNum = u.searchParams.get('table_number') || 'Table 01';
+      return jsonResp({
+        id: `sess-demo-${tblId}`,
+        restaurant_id: seed.restaurant.id,
+        table_id: tblId,
+        table_number: tblNum,
+        status: 'ACTIVE',
+        session_started_at: new Date().toISOString(),
+      });
+    }
+
     // Tables
     if (p.includes('/tables')) {
       if (method === 'POST') {
-        const num = body.tableNumber || body.name || String(api.tables.length + 1).padStart(2, '0');
+        const num = body.tableNumber || body.table_number || body.name || String(api.tables.length + 1).padStart(2, '0');
         const created: any = {
           id: `tbl-${Date.now()}`,
           restaurantId: seed.restaurant.id,
@@ -732,13 +819,22 @@ export function installDemoEnvironment(preset: DemoPresetType): Restaurant {
           capacity: body.capacity || 4,
           status: 'AVAILABLE',
           qrToken: `demo-qr-${num}`,
+          qrCodeUrl: `${window.location.origin}/demo?preset=${preset}&view=customer&restaurant=${encodeURIComponent(seed.restaurant.id)}&table=${encodeURIComponent(num)}`,
         };
         api.tables.push(created);
+        saveDemoState(preset);
         return jsonResp(created, 201);
+      }
+      if (method === 'PATCH' || method === 'PUT') {
+        const id = p.split('/').pop();
+        api.tables = api.tables.map((t: any) => (t.id === id ? { ...t, ...body } : t));
+        saveDemoState(preset);
+        return jsonResp(api.tables.find((t: any) => t.id === id) || {});
       }
       if (method === 'DELETE') {
         const id = p.split('/').pop();
         api.tables = api.tables.filter((t) => t.id !== id);
+        saveDemoState(preset);
         return jsonResp({ ok: true });
       }
       return jsonResp(api.tables);
@@ -758,12 +854,14 @@ export function installDemoEnvironment(preset: DemoPresetType): Restaurant {
           ...body,
         };
         api.orders.unshift(created);
+        saveDemoState(preset);
         return jsonResp(created, 201);
       }
       if (method === 'PATCH' || method === 'PUT') {
         const parts = p.split('/');
         const id = parts[parts.length - 1] === 'status' ? parts[parts.length - 2] : parts[parts.length - 1];
         api.orders = api.orders.map((o) => (o.id === id ? { ...o, ...body, updatedAt: new Date().toISOString() } : o));
+        saveDemoState(preset);
         return jsonResp(api.orders.find((o) => o.id === id) || {});
       }
       return jsonResp(api.orders);
@@ -774,11 +872,13 @@ export function installDemoEnvironment(preset: DemoPresetType): Restaurant {
       if (method === 'POST') {
         const created: any = { id: `emp-${Date.now()}`, restaurantId: seed.restaurant.id, isActive: true, ...body };
         api.employees.push(created);
+        saveDemoState(preset);
         return jsonResp(created, 201);
       }
       if (method === 'DELETE') {
         const id = p.split('/').pop();
         api.employees = api.employees.filter((e) => e.id !== id);
+        saveDemoState(preset);
         return jsonResp({ ok: true });
       }
       return jsonResp(api.employees);

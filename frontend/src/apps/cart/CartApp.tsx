@@ -1266,6 +1266,10 @@ export const CartApp: React.FC<CartAppProps> = ({
   const cartPublicSlug = currentCart?.publicSlug || currentCart?.slug || currentCart?.id || '';
   const cartOrderingUrl = useMemo(() => {
     if (!currentCart) return getTenantUrl(null, '/cart/menu');
+    if (currentCart.id?.startsWith('demo-') || currentCart.slug === 'demo' || currentCart.publicSlug === 'demo') {
+      const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://dinely.food';
+      return `${origin}/demo?preset=FOOD_CART&view=customer&restaurant=${encodeURIComponent(currentCart.id)}&table=COUNTER`;
+    }
     const host = typeof window !== 'undefined' ? window.location.hostname : '';
     const isLocalOrDev = host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || (typeof window !== 'undefined' && window.location.host.includes('render.com'));
     if (isLocalOrDev && typeof window !== 'undefined') {

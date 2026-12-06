@@ -443,15 +443,15 @@ export function getRestaurantCustomerUrl(
   tableId?: string
 ): string {
   let slug = '';
+  let restId = '';
   if (typeof slugOrRest === 'object' && slugOrRest !== null) {
     slug = slugOrRest.publicSlug || slugOrRest.slug || slugOrRest.id || '';
+    restId = slugOrRest.id || '';
   } else if (typeof slugOrRest === 'string') {
     slug = slugOrRest;
+    restId = slugOrRest;
   }
   const cleanSlug = (slug || 'venue').toLowerCase().trim();
-  const base = (!cleanSlug || RESERVED_SUBDOMAINS.has(cleanSlug))
-    ? 'https://dinely.food'
-    : `https://${cleanSlug}.dinely.food`;
 
   // Extract clean 2-digit table number if tableNumber or tableId is provided
   let cleanTable: string | undefined = undefined;
@@ -473,6 +473,28 @@ export function getRestaurantCustomerUrl(
       cleanTable = digits[digits.length - 1].padStart(2, '0');
     }
   }
+
+  // Demo sandbox QR codes must route to /demo?view=customer so scanning or opening them works live
+  if (cleanSlug === 'demo' || restId.startsWith('demo-')) {
+    const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://dinely.food';
+    const preset =
+      restId === 'demo-food_cart-01'
+        ? 'FOOD_CART'
+        : restId === 'demo-bar-01'
+          ? 'BAR'
+          : 'RESTAURANT';
+    const effectiveRestId = restId.startsWith('demo-') ? restId : 'demo-restaurant-01';
+    const sp = new URLSearchParams();
+    sp.set('preset', preset);
+    sp.set('view', 'customer');
+    sp.set('restaurant', effectiveRestId);
+    sp.set('table', cleanTable ? (cleanTable === 'COUNTER' || cleanTable === 'PICKUP' || cleanTable === 'BAR' ? cleanTable : `Table ${cleanTable}`) : 'Table 01');
+    return `${origin}/demo?${sp.toString()}`;
+  }
+
+  const base = (!cleanSlug || RESERVED_SUBDOMAINS.has(cleanSlug))
+    ? 'https://dinely.food'
+    : `https://${cleanSlug}.dinely.food`;
 
   if (cleanTable) {
     const cleanId = (tableId || '').trim();
