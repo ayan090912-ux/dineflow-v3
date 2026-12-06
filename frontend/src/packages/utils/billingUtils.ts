@@ -33,7 +33,9 @@ export function calculateAuthoritativeSessionBill(
     ? restaurant.serviceChargePercentage
     : 0.0;
 
-  const cleanOrders = (tableOrders || []).filter((o) => o.status !== 'CANCELLED');
+  const cleanOrders = (tableOrders || []).filter(
+    (o) => o.status !== 'CANCELLED' && (o.status as string) !== 'VOID'
+  );
   if (cleanOrders.length === 0 && (!existingBill || !existingBill.grandTotal)) {
     return {
       subtotal: 0,
@@ -60,6 +62,14 @@ export function calculateAuthoritativeSessionBill(
   cleanOrders.forEach((ord) => {
     const rawItems = ord.items || (ord as any).items_json || [];
     rawItems.forEach((item: any) => {
+      if (
+        item.status === 'CANCELLED' ||
+        item.status === 'VOID' ||
+        item.isCancelled ||
+        item.is_cancelled
+      ) {
+        return;
+      }
       const price = typeof item.price === 'number'
         ? item.price
         : typeof item.unitPrice === 'number'
@@ -111,9 +121,18 @@ export function calculateAuthoritativeSessionBill(
   let taxRate = configuredTaxPct;
   let taxBreakdown: Array<{ name: string; rate: number; amount: number; isInclusive?: boolean }> = [];
 
-  if (existingBill && typeof existingBill.grandTotal === 'number' && existingBill.grandTotal > 0) {
+  const itemsSubtotal = Math.round(items.reduce((s, i) => s + i.totalPrice, 0) * 100) / 100;
+  const existingBillMatchesOrders =
+    Boolean(existingBill) &&
+    typeof existingBill?.grandTotal === 'number' &&
+    existingBill.grandTotal > 0 &&
+    (existingBill.paymentStatus === 'PAID' ||
+      cleanOrders.length === 0 ||
+      Math.abs((existingBill.subtotal || 0) - itemsSubtotal) < 0.02);
+
+  if (existingBillMatchesOrders && existingBill) {
     grandTotal = existingBill.grandTotal;
-    subtotal = typeof existingBill.subtotal === 'number' ? existingBill.subtotal : Math.round(items.reduce((s, i) => s + i.totalPrice, 0) * 100) / 100;
+    subtotal = typeof existingBill.subtotal === 'number' ? existingBill.subtotal : itemsSubtotal;
     taxAmount = typeof existingBill.taxAmount === 'number' ? existingBill.taxAmount : 0;
     serviceChargeAmount = typeof existingBill.serviceChargeAmount === 'number' ? existingBill.serviceChargeAmount : 0;
     roundOffAmount = typeof existingBill.roundOffAmount === 'number' ? existingBill.roundOffAmount : 0;
@@ -128,15 +147,6 @@ export function calculateAuthoritativeSessionBill(
       totalItems = items.reduce((s, i) => s + (i.quantity || 1), 0);
     }
   } else {
-    const sumOrderTotals = cleanOrders.reduce((sum, o) => {
-      const tot = typeof o.totalAmount === 'number'
-        ? o.totalAmount
-        : typeof (o as any).total_amount === 'number'
-        ? (o as any).total_amount
-        : 0;
-      return sum + tot;
-    }, 0);
-
     const sumOrderSubtotals = cleanOrders.reduce((sum, o) => {
       const sub = typeof o.subtotal === 'number'
         ? o.subtotal
@@ -155,21 +165,20 @@ export function calculateAuthoritativeSessionBill(
       return sum + tax;
     }, 0);
 
-    if (sumOrderTotals > 0) {
-      grandTotal = Math.round(sumOrderTotals * 100) / 100;
-      taxAmount = Math.round(sumOrderTaxes * 100) / 100;
-      subtotal = sumOrderSubtotals > 0
-        ? Math.round(sumOrderSubtotals * 100) / 100
-        : Math.round(items.reduce((s, i) => s + i.totalPrice, 0) * 100) / 100;
-    } else {
-      subtotal = Math.round(items.reduce((sum, i) => sum + i.totalPrice, 0) * 100) / 100;
-      const taxableSubtotal = subtotal;
-      serviceChargeAmount = scPct > 0 ? Math.round(taxableSubtotal * (scPct / 100.0) * 100) / 100 : 0.0;
-      taxAmount = Math.round(taxableSubtotal * (configuredTaxPct / 100.0) * 100) / 100;
-      const rawTotal = Math.round((taxableSubtotal + serviceChargeAmount + taxAmount) * 100) / 100;
-      roundOffAmount = Math.round((Math.round(rawTotal) - rawTotal) * 100) / 100;
-      grandTotal = Math.round((rawTotal + roundOffAmount) * 100) / 100;
-    }
+    subtotal = itemsSubtotal > 0 ? itemsSubtotal : Math.round(sumOrderSubtotals * 100) / 100;
+    const discountAmt = Math.min(
+      subtotal,
+      Math.round(((existingBill as any)?.discountAmount || 0) * 100) / 100
+    );
+    const taxableSubtotal = Math.max(0, Math.round((subtotal - discountAmt) * 100) / 100);
+    serviceChargeAmount = scPct > 0 ? Math.round(taxableSubtotal * (scPct / 100.0) * 100) / 100 : 0.0;
+    taxAmount =
+      sumOrderTaxes > 0 && discountAmt === 0
+        ? Math.round(sumOrderTaxes * 100) / 100
+        : Math.round(taxableSubtotal * (configuredTaxPct / 100.0) * 100) / 100;
+    const rawTotal = Math.round((taxableSubtotal + serviceChargeAmount + taxAmount) * 100) / 100;
+    roundOffAmount = Math.round((Math.round(rawTotal) - rawTotal) * 100) / 100;
+    grandTotal = Math.round((rawTotal + roundOffAmount) * 100) / 100;
   }
 
   if (taxBreakdown.length === 0 && taxAmount > 0) {

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import Optional
-from sqlalchemy import String, Boolean, Integer, Text, ForeignKey, DateTime
+from sqlalchemy import String, Boolean, Integer, Text, ForeignKey, DateTime, Index
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database.connection import Base
 from app.core.database.base_model import TimestampMixin
@@ -33,3 +33,7 @@ class TableSession(Base, TimestampMixin):
     status: Mapped[str] = mapped_column(String(20), default="ACTIVE", nullable=False)  # ACTIVE | CLOSED
     session_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     session_closed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("ix_table_sessions_rest_tbl_status", "restaurant_id", "table_number", "status"),
+    )

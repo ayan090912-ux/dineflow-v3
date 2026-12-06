@@ -291,6 +291,12 @@ class RealTimeEventBus {
       }
     }
 
+    // Demo sandbox runs 100% locally via BroadcastChannel + storage sync — no external WebSocket needed
+    if (cleanRest.startsWith('demo-')) {
+      this.setStatus('CONNECTED');
+      return;
+    }
+
     this.setStatus(this.reconnectAttempts > 0 ? 'RECONNECTING' : 'CONNECTING');
 
     const openSocket = (resolvedToken?: string) => {

@@ -1210,7 +1210,7 @@ async def create_order(
                 bill_data = None
                 try:
                     pre_taxes = (active_taxes, tax_cats_map, tax_items_map) if 'active_taxes' in locals() else None
-                    bill_data = await BillingService.calculate_table_bill_data(
+                    bill_data = await BillingService.sync_session_open_bill(
                         rest=restaurant,
                         table_number=tbl_num,
                         table_session_id=actual_session_id,
@@ -1218,24 +1218,6 @@ async def create_order(
                         db=db,
                         prefetched_taxes=pre_taxes
                     )
-                    if actual_session_id:
-                        open_bill_stmt = select(Bill).where(
-                            Bill.restaurant_id == restaurant.id,
-                            Bill.table_session_id == actual_session_id,
-                            Bill.status.notin_(["CLOSED", "CANCELLED"])
-                        ).order_by(Bill.created_at.desc()).limit(1)
-                        ob_res = await db.execute(open_bill_stmt)
-                        open_bill_rec = ob_res.scalar_one_or_none()
-                        if open_bill_rec:
-                            open_bill_rec.subtotal = bill_data["subtotal"]
-                            open_bill_rec.tax_amount = bill_data["taxAmount"]
-                            open_bill_rec.grand_total = bill_data["grandTotal"]
-                            open_bill_rec.amount_due = bill_data["balanceDue"]
-                            open_bill_rec.payment_status = bill_data["paymentStatus"]
-                            open_bill_rec.items_snapshot_json = bill_data["items"]
-                            open_bill_rec.orders_snapshot_json = bill_data["orders"]
-                            open_bill_rec.tax_breakdown_json = bill_data["taxBreakdown"]
-                            await db.commit()
                 except Exception as b_sync_err:
                     print("[BILL_SYNC_NOTICE] Bill sync handled:", b_sync_err)
 
@@ -1976,6 +1958,32 @@ async def update_order_status(
             payload=resp_data,
             target_audience=["KITCHEN", "BAR", "HOOKAH", "WAITER", "CUSTOMER", "OWNER", "CART", "STAFF"]
         )
+        if not is_evt_order and (order.status == "CANCELLED" or payload.paymentStatus):
+            rest_res = await db.execute(select(Restaurant).where(Restaurant.id == order.restaurant_id))
+            rest_obj = rest_res.scalar_one_or_none()
+            if rest_obj and (order.table_number or order.table_id):
+                synced_bill = await BillingService.sync_session_open_bill(
+                    rest=rest_obj,
+                    table_number=order.table_number or "",
+                    table_session_id=order.table_session_id,
+                    table_id=order.table_id,
+                    db=db,
+                )
+                await ws_manager.broadcast_event(
+                    restaurant_id=order.restaurant_id,
+                    event_type="table_updated",
+                    payload={
+                        "restaurantId": order.restaurant_id,
+                        "tableId": order.table_id,
+                        "tableNumber": order.table_number,
+                        "tableSessionId": synced_bill.get("tableSessionId"),
+                        "runningGrandTotal": synced_bill.get("grandTotal", 0.0),
+                        "sessionTotal": synced_bill.get("grandTotal", 0.0),
+                        "runningBalance": synced_bill.get("balanceDue", 0.0),
+                        "paymentStatus": synced_bill.get("paymentStatus", "UNPAID"),
+                    },
+                    target_audience=["OWNER", "WAITER", "BILLING", "CUSTOMER"]
+                )
     except Exception as ws_err:
         print("[WS_BROADCAST_NOTICE] order_status_updated:", ws_err)
 

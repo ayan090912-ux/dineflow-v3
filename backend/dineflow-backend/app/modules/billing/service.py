@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional, List, Any, Dict, Tuple
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,7 +9,9 @@ from app.modules.restaurants.models import Restaurant
 from app.modules.tables.models import Table, TableSession
 from app.modules.orders.models import Order, Bill
 from app.modules.taxes.models import Tax, TaxCategory, TaxMenuItem
-from app.modules.taxes.calculation import calculate_taxes
+from app.modules.taxes.calculation import calculate_taxes, _d, _q2, ZERO, HUNDRED
+
+ONE_RUPEE = Decimal("1")
 
 
 def get_table_variants(table_number: str) -> List[str]:
@@ -301,18 +304,23 @@ class BillingService:
                     "categoryId": itm.get("categoryId"),
                 })
 
-        # Calculate Gross Subtotal
-        subtotal = round(sum(float(i.get("totalPrice") or 0.0) for i in bill_items), 2)
-        if subtotal <= 0.0 and table_orders:
-            subtotal = round(sum(float(getattr(o, "subtotal", 0.0) or getattr(o, "total_amount", 0.0) or 0.0) for o in table_orders), 2)
+        # Calculate Gross Subtotal using Decimal
+        subtotal_dec = _q2(sum((_d(i.get("totalPrice")) for i in bill_items), ZERO))
+        if subtotal_dec <= ZERO and table_orders:
+            subtotal_dec = _q2(sum((_d(getattr(o, "subtotal", 0.0) or getattr(o, "total_amount", 0.0)) for o in table_orders), ZERO))
 
-        # Calculate Discounts
-        disc_amt = round(float(discount_amount or 0.0), 2)
-        disc_pct = round(float(discount_percentage or 0.0), 2)
-        if disc_pct > 0 and disc_amt == 0.0:
-            disc_amt = round(subtotal * (disc_pct / 100.0), 2)
-        disc_amt = min(disc_amt, subtotal)
-        taxable_subtotal = max(0.0, round(subtotal - disc_amt, 2))
+        # Calculate Discounts using Decimal
+        disc_amt_dec = _q2(_d(discount_amount))
+        disc_pct_dec = _q2(_d(discount_percentage))
+        if disc_pct_dec > ZERO and disc_amt_dec == ZERO:
+            disc_amt_dec = _q2(subtotal_dec * (disc_pct_dec / HUNDRED))
+        disc_amt_dec = min(disc_amt_dec, subtotal_dec)
+        taxable_subtotal_dec = max(ZERO, _q2(subtotal_dec - disc_amt_dec))
+
+        subtotal = float(subtotal_dec)
+        disc_amt = float(disc_amt_dec)
+        disc_pct = float(disc_pct_dec)
+        taxable_subtotal = float(taxable_subtotal_dec)
 
         # Get Effective Taxes
         if prefetched_taxes:
@@ -331,22 +339,30 @@ class BillingService:
             discount_percentage=disc_pct
         )
 
-        tax_amount = calc_res["total_tax_amount"]
+        tax_amount_dec = _q2(_d(calc_res["total_tax_amount"]))
         tax_breakdown = calc_res["tax_breakdown"]
 
-        # Calculate Service Charge
-        sc_pct = float(rest.service_charge_percentage or 0.0) if rest.service_charge_enabled else 0.0
+        # Calculate Service Charge using Decimal
+        sc_pct_dec = _d(rest.service_charge_percentage) if rest.service_charge_enabled else ZERO
         if service_charge_percentage is not None:
-            sc_pct = max(0.0, float(service_charge_percentage))
-        service_charge_amt = round(taxable_subtotal * (sc_pct / 100.0), 2) if sc_pct > 0 else 0.0
+            sc_pct_dec = max(ZERO, _d(service_charge_percentage))
+        service_charge_amt_dec = _q2(taxable_subtotal_dec * (sc_pct_dec / HUNDRED)) if sc_pct_dec > ZERO else ZERO
 
-        # Raw Total & Round Off (Nearest Rupee)
-        raw_total = round(taxable_subtotal + service_charge_amt + tax_amount, 2)
-        round_off = round(round(raw_total) - raw_total, 2)
-        grand_total = round(raw_total + round_off, 2)
+        # Raw Total & Round Off (Nearest Rupee, ROUND_HALF_UP)
+        raw_total_dec = _q2(taxable_subtotal_dec + service_charge_amt_dec + tax_amount_dec)
+        rounded_total_dec = raw_total_dec.quantize(ONE_RUPEE, rounding=ROUND_HALF_UP)
+        round_off_dec = _q2(rounded_total_dec - raw_total_dec)
+        grand_total_dec = _q2(raw_total_dec + round_off_dec)
 
-        # Check existing paid amounts across paid bills or open bill for this session
-        already_paid_amount = 0.0
+        tax_amount = float(tax_amount_dec)
+        sc_pct = float(sc_pct_dec)
+        service_charge_amt = float(service_charge_amt_dec)
+        round_off = float(round_off_dec)
+        grand_total = float(grand_total_dec)
+
+        # Check existing paid amounts across paid bills, open bill partial payments, or direct paid orders
+        already_paid_dec = ZERO
+        has_bill_payment_records = False
         if sess_id or (t_candidates and actual_session):
             paid_bills_stmt = select(Bill).where(
                 Bill.restaurant_id == rest.id,
@@ -364,7 +380,8 @@ class BillingService:
                 )
             p_res = await db.execute(paid_bills_stmt)
             for pb in p_res.scalars().all():
-                already_paid_amount = round(already_paid_amount + float(getattr(pb, "amount_paid", 0.0) or getattr(pb, "grand_total", 0.0) or 0.0), 2)
+                has_bill_payment_records = True
+                already_paid_dec = _q2(already_paid_dec + _d(getattr(pb, "amount_paid", 0.0) or getattr(pb, "grand_total", 0.0)))
 
             open_bill_stmt = select(Bill).where(
                 Bill.restaurant_id == rest.id,
@@ -380,17 +397,26 @@ class BillingService:
                 )
             ob_res = await db.execute(open_bill_stmt.order_by(Bill.created_at.desc()).limit(1))
             open_bill = ob_res.scalar_one_or_none()
-            if open_bill and getattr(open_bill, "amount_paid", 0.0):
-                already_paid_amount = round(already_paid_amount + float(open_bill.amount_paid or 0.0), 2)
+            if open_bill and _d(getattr(open_bill, "amount_paid", 0.0)) > ZERO:
+                has_bill_payment_records = True
+                already_paid_dec = _q2(already_paid_dec + _d(open_bill.amount_paid))
 
-        balance_due = max(0.0, round(grand_total - already_paid_amount, 2))
-        if subtotal == 0.0 and len(table_orders) == 0:
+        if not has_bill_payment_records and table_orders:
+            # Include direct order-level payments when no Bill payment records exist yet
+            for ord_obj in table_orders:
+                if str(getattr(ord_obj, "payment_status", "")).upper() in ("PAID", "SETTLED"):
+                    already_paid_dec = _q2(already_paid_dec + _d(getattr(ord_obj, "total_amount", 0.0) or getattr(ord_obj, "subtotal", 0.0)))
+
+        already_paid_amount = float(already_paid_dec)
+        balance_due_dec = max(ZERO, _q2(grand_total_dec - already_paid_dec))
+        balance_due = float(balance_due_dec)
+        if subtotal_dec == ZERO and len(table_orders) == 0:
             eff_payment_status = "UNPAID"
             balance_due = 0.0
             already_paid_amount = 0.0
-        elif balance_due <= 0.0 and already_paid_amount > 0.0:
+        elif balance_due_dec <= ZERO and already_paid_dec > ZERO:
             eff_payment_status = "PAID"
-        elif already_paid_amount > 0.0:
+        elif already_paid_dec > ZERO:
             eff_payment_status = "PARTIALLY_PAID"
         else:
             eff_payment_status = "UNPAID"
@@ -661,6 +687,65 @@ class BillingService:
 
         # TableSession.status remains "ACTIVE" so that additional customer orders
         # are reliably placed into the same table session and aggregated onto the bill!
+
+    @classmethod
+    async def sync_session_open_bill(
+        cls,
+        rest: Restaurant,
+        table_number: str,
+        table_session_id: Optional[str] = None,
+        table_id: Optional[str] = None,
+        db: AsyncSession = None,
+        prefetched_taxes: Optional[Tuple[List[Any], Dict[str, Any], Dict[str, Any]]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Recalculates canonical table bill totals and atomically syncs any open unpaid Bill
+        for the session (preserving existing discounts/service-charge overrides and paid amounts).
+        """
+        sess_id = (table_session_id or "").strip() or None
+        open_bill_rec = None
+        if sess_id:
+            open_bill_stmt = select(Bill).where(
+                Bill.restaurant_id == rest.id,
+                Bill.table_session_id == sess_id,
+                Bill.payment_status != "PAID",
+                Bill.status.notin_(["CLOSED", "CANCELLED", "PAID"]),
+            ).order_by(Bill.created_at.desc()).limit(1)
+            ob_res = await db.execute(open_bill_stmt)
+            open_bill_rec = ob_res.scalar_one_or_none()
+
+        calc_data = await cls.calculate_table_bill_data(
+            rest=rest,
+            table_number=table_number,
+            table_session_id=sess_id,
+            table_id=table_id,
+            discount_percentage=float(getattr(open_bill_rec, "discount_percentage", 0.0) or 0.0) if open_bill_rec else 0.0,
+            discount_amount=float(getattr(open_bill_rec, "discount_amount", 0.0) or 0.0) if open_bill_rec else 0.0,
+            service_charge_percentage=getattr(open_bill_rec, "service_charge_percentage", None) if open_bill_rec else None,
+            db=db,
+            prefetched_taxes=prefetched_taxes,
+        )
+
+        if open_bill_rec:
+            open_bill_rec.subtotal = calc_data["subtotal"]
+            open_bill_rec.discount_amount = calc_data["discountAmount"]
+            open_bill_rec.discount_percentage = calc_data["discountPercentage"]
+            open_bill_rec.service_charge_amount = calc_data["serviceChargeAmount"]
+            open_bill_rec.service_charge_percentage = calc_data["serviceChargePercentage"]
+            open_bill_rec.tax_percentage = calc_data["taxPercentage"]
+            open_bill_rec.tax_amount = calc_data["taxAmount"]
+            open_bill_rec.round_off_amount = calc_data["roundOffAmount"]
+            open_bill_rec.grand_total = calc_data["grandTotal"]
+            open_bill_rec.amount_paid = calc_data["amountPaid"]
+            open_bill_rec.amount_due = calc_data["balanceDue"]
+            open_bill_rec.payment_status = calc_data["paymentStatus"]
+            open_bill_rec.items_snapshot_json = calc_data["items"]
+            open_bill_rec.orders_snapshot_json = calc_data["orders"]
+            open_bill_rec.tax_breakdown_json = calc_data["taxBreakdown"]
+            open_bill_rec.updated_at = datetime.now(timezone.utc)
+            await db.commit()
+
+        return calc_data
 
     @classmethod
     async def generate_billing_diagnostic(

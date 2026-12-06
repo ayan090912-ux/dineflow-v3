@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from typing import Optional, Any
-from sqlalchemy import String, Boolean, Float, Text, Integer, ForeignKey, DateTime, JSON
+from sqlalchemy import String, Boolean, Float, Text, Integer, ForeignKey, DateTime, JSON, Index
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database.connection import Base
 from app.core.database.base_model import TimestampMixin
@@ -46,6 +46,11 @@ class Order(Base, TimestampMixin):
     payment_status: Mapped[Optional[str]] = mapped_column(String(40), default="UNPAID", nullable=True)  # UNPAID | PAID
     payment_method: Mapped[Optional[str]] = mapped_column(String(50), default="CASH", nullable=True)
     delivery_meta_json: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
+
+    __table_args__ = (
+        Index("ix_orders_rest_sess_status", "restaurant_id", "table_session_id", "status"),
+        Index("ix_orders_rest_tbl_created", "restaurant_id", "table_number", "created_at"),
+    )
 
 
 class OrderItem(Base, TimestampMixin):
@@ -106,5 +111,9 @@ class Bill(Base, TimestampMixin):
     last_printed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     printer_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     payment_webhook_events_json: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
+
+    __table_args__ = (
+        Index("ix_bills_rest_sess_status", "restaurant_id", "table_session_id", "status"),
+    )
 
 
