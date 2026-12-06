@@ -16,6 +16,7 @@ import {
   Wine,
 } from 'lucide-react';
 import { DinelyLogo } from '../../packages/ui';
+import { api } from '../../packages/api/client';
 import { Restaurant } from '../../packages/types';
 import {
   DemoPresetType,
@@ -579,12 +580,14 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
                     }}
                     className="bg-[#121521] text-white text-xs rounded-lg px-2.5 py-1 border border-white/15 focus:outline-none"
                   >
-                    <option value="Table 01">Table 01</option>
-                    <option value="Table 02">Table 02</option>
-                    <option value="Table 03">Table 03</option>
-                    <option value="Table 04">Table 04</option>
-                    <option value="Table 05">Table 05</option>
-                    <option value="Table 06">Table 06</option>
+                    {(api.tables && api.tables.length > 0
+                      ? api.tables.map((t: any) => t.name || `Table ${t.tableNumber}`)
+                      : ['Table 01', 'Table 02', 'Table 03', 'Table 04', 'Table 05', 'Table 06', 'Table 07', 'Table 08', 'Table 09', 'Table 10']
+                    ).map((tblName: string) => (
+                      <option key={tblName} value={tblName}>
+                        {tblName}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="rounded-3xl overflow-hidden border border-white/15 shadow-2xl">
