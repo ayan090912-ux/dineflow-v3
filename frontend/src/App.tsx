@@ -569,12 +569,13 @@ function AppContent() {
       if (currentPath.startsWith('/admin')) {
         navigateTo('/admin/login');
       } else if (
+        currentPath.startsWith('/demo') ||
         currentPath.startsWith('/event') ||
         currentPath.startsWith('/events') ||
         currentPath === '/wedding/guest' ||
         currentPath.startsWith('/wedding/guest/')
       ) {
-        // Do not redirect event banquet guests to restaurant management login
+        // Do not redirect demo visitors or event banquet guests to restaurant management login
         return;
       } else {
         navigateTo('/restaurant/login');
