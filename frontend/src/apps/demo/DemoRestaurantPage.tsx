@@ -378,6 +378,18 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   const netSales = Math.round(grossSales / 1.05);
   const occupiedTables = new Set(activeOrders.map((o) => o.table)).size;
 
+  const barSales = useMemo(
+    () =>
+      paidOrders.reduce(
+        (s, o) => s + o.items.filter((i) => i.station === 'BAR').reduce((a, b) => a + b.price * b.qty, 0),
+        0
+      ),
+    [paidOrders]
+  );
+  const foodSales = grossSales - barSales;
+  const barTickets = orders.filter((o) => o.items.some((i) => i.station === 'BAR')).length;
+  const foodTickets = orders.filter((o) => o.items.some((i) => i.station === 'FOOD')).length;
+
   const sidebarSections: {
     group: string;
     items: { id: SidebarTab; label: string; icon: React.ReactNode; pill?: string; pillColor?: string }[];
@@ -430,12 +442,14 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
           </div>
 
           <div className="p-3 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
-              <Store className="w-5 h-5" />
-            </div>
+            <img
+              src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=150&auto=format&fit=crop&q=80"
+              alt={venueName}
+              className="w-9 h-9 rounded-lg object-cover border border-white/15 shrink-0"
+            />
             <div className="min-w-0">
               <div className="text-sm font-semibold text-white truncate">{venueName}</div>
-              <div className="text-[11px] text-slate-400">Main Outlet • Sandbox</div>
+              <div className="text-[11px] text-slate-400">Main Outlet • {tables.length} Tables</div>
             </div>
           </div>
 
@@ -565,9 +579,11 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
                 />
                 <div className="p-5 flex flex-wrap items-center justify-between gap-4 -mt-12 relative z-10">
                   <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-2xl bg-[#141926] border border-white/15 flex items-center justify-center text-amber-400 shadow-xl">
-                      <Store className="w-8 h-8" />
-                    </div>
+                    <img
+                      src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=150&auto=format&fit=crop&q=80"
+                      alt={venueName}
+                      className="w-16 h-16 rounded-2xl object-cover border border-white/20 shadow-xl"
+                    />
                     <div>
                       <h2 className="text-xl font-bold text-white">{venueName}</h2>
                       <p className="text-xs text-slate-300">Main Branch • Interactive Demo Session</p>
@@ -622,9 +638,87 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
                   <div className="text-2xl font-bold text-purple-400 mt-1">{occupiedTables} / {tables.length}</div>
                 </div>
                 <div className="p-4 rounded-xl bg-[#10141F] border border-white/10">
-                  <div className="text-[10px] font-mono text-slate-400">DAY STATUS</div>
-                  <div className={`text-2xl font-bold mt-1 ${dayOpen ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {dayOpen ? 'OPEN' : 'CLOSED'}
+                  <div className="text-[10px] font-mono text-slate-400">FULFILLED TODAY</div>
+                  <div className="text-2xl font-bold text-white mt-1">{paidOrders.length}</div>
+                </div>
+              </div>
+
+              {/* Bar & Beverage Analytics Card (Matching THE START Overview) */}
+              <div className="p-5 rounded-2xl bg-[#10141F] border border-white/10 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-purple-300">
+                    <Wine className="w-4 h-4" />
+                    <span>Bar & Beverage Analytics</span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded text-[10px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                    BAR ACTIVE
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                    <div className="text-[10px] font-mono text-slate-400">BAR SALES</div>
+                    <div className="text-xl font-bold text-amber-400 mt-1">₹{barSales}.00</div>
+                    <div className="text-[11px] text-slate-500 mt-1">{barTickets} drink tickets</div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                    <div className="text-[10px] font-mono text-slate-400">KITCHEN FOOD SALES</div>
+                    <div className="text-xl font-bold text-white mt-1">₹{foodSales}.00</div>
+                    <div className="text-[11px] text-slate-500 mt-1">{foodTickets} food tickets</div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                    <div className="text-[10px] font-mono text-slate-400">DAY STATUS</div>
+                    <div className={`text-xl font-bold mt-1 ${dayOpen ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {dayOpen ? 'OPEN' : 'CLOSED'}
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-1">Demo Shift Active</div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                    <div className="text-[10px] font-mono text-slate-400">COMPLETED</div>
+                    <div className="text-xl font-bold text-sky-400 mt-1">{paidOrders.length}</div>
+                    <div className="text-[11px] text-slate-500 mt-1">Delivered</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom 2-Column Row: Recent Customer Orders & Table Alerts */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="p-5 rounded-2xl bg-[#10141F] border border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-white">Recent Customer Orders</h3>
+                    <button type="button" onClick={() => setActiveTab('pos')} className="text-xs text-amber-400 hover:underline cursor-pointer bg-transparent border-none">
+                      View All Orders →
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {orders.slice(0, 3).map((o) => (
+                      <div key={o.id} className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-between text-xs">
+                        <div>
+                          <span className="font-mono font-bold text-white">{o.id}</span> • <span className="text-slate-400">{o.table}</span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded bg-white/10 font-mono text-emerald-300">{o.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-[#10141F] border border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-white">Table Alerts</h3>
+                    <button type="button" onClick={() => setActiveTab('waiter')} className="text-xs text-emerald-400 hover:underline cursor-pointer bg-transparent border-none">
+                      Open Waiter OS →
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {requests.filter((r) => !r.resolved).length === 0 ? (
+                      <p className="text-xs text-slate-400">No active table alerts.</p>
+                    ) : (
+                      requests.filter((r) => !r.resolved).map((r) => (
+                        <div key={r.id} className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between text-xs">
+                          <span className="text-amber-200 font-medium">{r.table} — {r.type.replace('_', ' ')}</span>
+                          <span className="text-slate-400">{r.time}</span>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
