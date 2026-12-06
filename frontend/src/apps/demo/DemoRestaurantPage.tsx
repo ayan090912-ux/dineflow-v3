@@ -400,105 +400,6 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
 
   return (
     <div className="min-h-screen flex flex-col bg-[#090A0F]">
-      {/* Slim Demo Control Banner */}
-      <div className="sticky top-0 z-[70] bg-[#0B0D14]/95 backdrop-blur-md border-b border-amber-500/25 px-3 sm:px-5 py-2">
-        <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
-          {/* Left: Sandbox status */}
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-              <Sparkles className="w-3.5 h-3.5" />
-              {venueLabel}
-            </span>
-          </div>
-
-          {/* Center: Switch between Owner OS, Customer QR, Kitchen KDS, Waiter OS */}
-          <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10 overflow-x-auto">
-            <button
-              onClick={() => switchView('owner')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                activeView === 'owner'
-                  ? 'bg-amber-500 text-black'
-                  : 'text-white/75 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              Owner OS
-            </button>
-            <button
-              onClick={() => switchView('customer')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                activeView === 'customer'
-                  ? 'bg-amber-500 text-black'
-                  : 'text-white/75 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <QrCode className="w-3.5 h-3.5" />
-              Customer QR
-            </button>
-            {selectedPreset === 'RESTAURANT' && (
-              <>
-                <button
-                  onClick={() => switchView('kitchen')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                    activeView === 'kitchen'
-                      ? 'bg-amber-500 text-black'
-                      : 'text-white/75 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <ChefHat className="w-3.5 h-3.5" />
-                  Kitchen KDS
-                </button>
-                <button
-                  onClick={() => switchView('waiter')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                    activeView === 'waiter'
-                      ? 'bg-amber-500 text-black'
-                      : 'text-white/75 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  Waiter OS
-                </button>
-              </>
-            )}
-          </div>
-
-          {/* Right: Actions */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleSwitchVenue}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-white/80 border border-white/10 transition-colors"
-            >
-              Switch Venue
-            </button>
-            <button
-              onClick={() => handleResetDemo('Demo restored to initial state.')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-white/85 border border-white/10 transition-colors"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset Demo
-            </button>
-            <button
-              onClick={() => {
-                restoreDemoEnvironment();
-                if (onCreateRestaurant) onCreateRestaurant();
-                else onNavigate?.('/signup');
-              }}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-black transition-colors"
-            >
-              Create Restaurant
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {resetNotice && (
-        <div className="bg-emerald-500/15 border-b border-emerald-500/30 text-emerald-200 text-xs text-center py-1.5 px-4">
-          {resetNotice}
-        </div>
-      )}
-
       {/* Real OS / Terminal Viewport */}
       <div className="flex-1 relative" key={`${selectedPreset}-${sessionKey}`}>
         <Suspense
@@ -537,10 +438,13 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
             <div className="bg-[#090A0F] min-h-[calc(100vh-52px)]">
               <div className="max-w-md mx-auto py-4 px-3">
                 <div className="mb-3 flex items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-                  <div className="flex items-center gap-2 text-xs text-white/75">
-                    <Smartphone className="w-4 h-4 text-amber-400" />
-                    <span>Customer QR View</span>
-                  </div>
+                  <button
+                    onClick={() => switchView('owner')}
+                    className="inline-flex items-center gap-1.5 text-xs text-white/75 hover:text-white transition-colors"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back to OS</span>
+                  </button>
                   <select
                     value={customerTable}
                     onChange={(e) => {
