@@ -928,6 +928,8 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
             )
           );
         }
+        api.invalidateQueryCache('tables');
+        api.invalidateQueryCache('active_sessions');
         api.getOrders(restId).then(setOrders).catch(() => {});
         api.getActiveTableSessions(restId).then((sess) => setActiveSessions(sess || [])).catch(() => {});
         api.getTables(restId).then((tbls) => {
@@ -971,13 +973,22 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
         // Handled cleanly in Section B of Waiter Terminal without intrusive toast
       } else if (event.type === 'table_session_closed' || event.type === 'TableSessionClosed') {
         const tblNum = (event as any).tableNumber || '';
+        const tblId = (event as any).tableId || (event as any).table_id;
         const sessId = (event as any).tableSessionId || (event as any).sessionId;
+        api.invalidateQueryCache('tables');
+        api.invalidateQueryCache('active_sessions');
         if (sessId) {
           setActiveSessions((prev) => prev.filter((s) => s.id !== sessId));
         }
         setTables((prev) =>
-          prev.map((t) => (t.tableNumber === tblNum || (t as any).number === tblNum ? { ...t, status: 'AVAILABLE', isOccupied: false } : t))
+          prev.map((t) =>
+            (tblId && t.id === tblId) || (tblNum && matchTableNumber(t.tableNumber, tblNum))
+              ? { ...t, status: 'AVAILABLE', isOccupied: false, activeSessionId: undefined }
+              : t
+          )
         );
+        api.getOrders(restId).then(setOrders).catch(() => {});
+        api.getBills(restId).then((b) => setBills(b || [])).catch(() => {});
       } else if (event.type === 'BillRequested') {
         // Routine bill requests are handled by Waiter floor staff; silently refresh bills list for owner reports
         api.getBills(restId).then((b) => setBills(b || [])).catch(() => {});

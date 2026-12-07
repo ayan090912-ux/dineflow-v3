@@ -229,7 +229,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   useEffect(() => {
     if (!selectedPreset) return;
     const onStorage = (e: StorageEvent) => {
-      if (e.key === `dinely_demo_state_v3_${selectedPreset}`) {
+      if (e.key === `dinely_demo_state_v4_${selectedPreset}`) {
         syncDemoStateFromStorage(selectedPreset);
       }
     };
@@ -466,7 +466,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
           href={`https://wa.me/917596961619?text=${encodeURIComponent('Hi, I am testing the Dinely Demo OS and would like more details or help.')}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="fixed top-4 right-5 z-[60] inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 backdrop-blur-2xl border border-emerald-400/40 shadow-[0_12px_32px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.18)] text-emerald-50 text-[13px] font-semibold transition-all hover:scale-[1.02]"
+          className="fixed bottom-5 right-5 z-[60] inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 backdrop-blur-2xl border border-emerald-400/40 shadow-[0_12px_32px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.18)] text-emerald-50 text-[13px] font-semibold transition-all hover:scale-[1.02]"
         >
           <svg
             viewBox="0 0 32 32"

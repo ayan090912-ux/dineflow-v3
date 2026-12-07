@@ -602,131 +602,13 @@ function buildSeedData(preset: DemoPresetType) {
     tableNumber: num,
     name: preset === 'FOOD_CART' ? num : `Table ${num}`,
     capacity: idx >= 7 ? 6 : idx % 3 === 0 ? 2 : 4,
-    status: idx === 0 || idx === 2 || idx === 4 ? 'OCCUPIED' : 'AVAILABLE',
+    status: 'AVAILABLE',
+    isOccupied: false,
     qrToken: `demo-qr-${num}`,
     qrCodeUrl: `${window.location.origin}/demo?preset=${preset}&view=customer&restaurant=${encodeURIComponent(restId)}&table=${encodeURIComponent(num)}`,
   })) as any;
 
-  const barSeedItem = menuItems.find((m: any) => m.targetDestination === 'BAR' || m.station === 'BAR');
-  const hookahSeedItem = menuItems.find((m: any) => m.targetDestination === 'HOOKAH' || m.station === 'HOOKAH');
-
-  const orders: Order[] = [
-    {
-      id: 'ord-demo-101',
-      orderNumber: 'ORD-1041',
-      restaurantId: restId,
-      tableId: 'tbl-3',
-      tableNumber: tableLabels[2] || '03',
-      status: 'PREPARING',
-      kitchenStatus: 'PREPARING',
-      orderType: 'DINE_IN',
-      items: [
-        { id: 'oi-1', menuItemId: menuItems[0].id, name: menuItems[0].name, quantity: 1, price: menuItems[0].price, station: 'KITCHEN', targetDestination: 'KITCHEN', status: 'PREPARING' } as any,
-        { id: 'oi-2', menuItemId: menuItems[3]?.id || menuItems[0].id, name: menuItems[3]?.name || menuItems[0].name, quantity: 1, price: menuItems[3]?.price || menuItems[0].price, station: 'KITCHEN', targetDestination: 'KITCHEN', status: 'PREPARING' } as any,
-      ],
-      subtotal: menuItems[0].price + (menuItems[3]?.price || menuItems[0].price),
-      tax: Math.round((menuItems[0].price + (menuItems[3]?.price || menuItems[0].price)) * 0.05),
-      total: Math.round((menuItems[0].price + (menuItems[3]?.price || menuItems[0].price)) * 1.05),
-      paymentStatus: 'PENDING',
-      createdAt: now,
-      updatedAt: now,
-    } as any,
-    {
-      id: 'ord-demo-102',
-      orderNumber: 'ORD-1040',
-      restaurantId: restId,
-      tableId: 'tbl-2',
-      tableNumber: tableLabels[1] || '02',
-      status: 'READY',
-      kitchenStatus: 'READY',
-      orderType: 'DINE_IN',
-      items: [
-        { id: 'oi-3', menuItemId: menuItems[1].id, name: menuItems[1].name, quantity: 2, price: menuItems[1].price, station: 'KITCHEN', targetDestination: 'KITCHEN', status: 'READY' } as any,
-      ],
-      subtotal: menuItems[1].price * 2,
-      tax: Math.round(menuItems[1].price * 2 * 0.05),
-      total: Math.round(menuItems[1].price * 2 * 1.05),
-      paymentStatus: 'PENDING',
-      createdAt: now,
-      updatedAt: now,
-    } as any,
-    ...(barSeedItem
-      ? [
-          {
-            id: 'ord-demo-103',
-            orderNumber: 'ORD-1042',
-            restaurantId: restId,
-            tableId: 'tbl-5',
-            tableNumber: tableLabels[4] || '05',
-            status: 'PENDING',
-            barStatus: 'PENDING',
-            orderType: 'DINE_IN',
-            items: [
-              { id: 'oi-4', menuItemId: barSeedItem.id, name: barSeedItem.name, quantity: 2, price: barSeedItem.price, station: 'BAR', targetDestination: 'BAR', isAlcoholic: true, status: 'PENDING' } as any,
-            ],
-            subtotal: barSeedItem.price * 2,
-            tax: Math.round(barSeedItem.price * 2 * 0.05),
-            total: Math.round(barSeedItem.price * 2 * 1.05),
-            paymentStatus: 'PENDING',
-            createdAt: now,
-            updatedAt: now,
-          } as any,
-        ]
-      : []),
-    ...(hookahSeedItem
-      ? [
-          {
-            id: 'ord-demo-104',
-            orderNumber: 'ORD-1043',
-            restaurantId: restId,
-            tableId: 'tbl-1',
-            tableNumber: tableLabels[0] || '01',
-            status: 'PENDING',
-            hookahStatus: 'PENDING',
-            orderType: 'DINE_IN',
-            items: [
-              { id: 'oi-5', menuItemId: hookahSeedItem.id, name: hookahSeedItem.name, quantity: 1, price: hookahSeedItem.price, station: 'HOOKAH', targetDestination: 'HOOKAH', status: 'PENDING' } as any,
-            ],
-            subtotal: hookahSeedItem.price,
-            tax: Math.round(hookahSeedItem.price * 0.05),
-            total: Math.round(hookahSeedItem.price * 1.05),
-            paymentStatus: 'PENDING',
-            createdAt: now,
-            updatedAt: now,
-          } as any,
-        ]
-      : []),
-    ...(preset !== 'FOOD_CART'
-      ? [
-          {
-            id: 'ord-demo-105',
-            orderNumber: 'ORD-1044',
-            restaurantId: restId,
-            tableId: 'tbl-delivery',
-            tableNumber: 'DELIVERY',
-            status: 'PENDING_DELIVERY',
-            deliveryStatus: 'PENDING_DELIVERY',
-            orderType: 'DELIVERY',
-            customerName: 'Arjun Mehta',
-            deliveryMeta: {
-              address: '14 Pali Hill, Bandra West, Mumbai',
-              phone: '+91 98201 11223',
-              distanceKm: 3.2,
-              deliveryFee: 45,
-            },
-            items: [
-              { id: 'oi-6', menuItemId: menuItems[0].id, name: menuItems[0].name, quantity: 2, price: menuItems[0].price, station: 'KITCHEN', targetDestination: 'KITCHEN', status: 'PENDING' } as any,
-            ],
-            subtotal: menuItems[0].price * 2,
-            tax: Math.round(menuItems[0].price * 2 * 0.05),
-            total: Math.round(menuItems[0].price * 2 * 1.05) + 45,
-            paymentStatus: 'PENDING',
-            createdAt: now,
-            updatedAt: now,
-          } as any,
-        ]
-      : []),
-  ];
+  const orders: Order[] = [];
 
   const employees: Employee[] = [
     { id: 'emp-1', restaurantId: restId, name: 'Ayan Amity', username: 'owner_demo', role: 'OWNER', isActive: true, email: 'demo@dinely.food' } as any,
@@ -793,7 +675,7 @@ function jsonResp(data: unknown, status = 200): Response {
   });
 }
 
-const STORAGE_PREFIX = 'dinely_demo_state_v3_';
+const STORAGE_PREFIX = 'dinely_demo_state_v4_';
 
 function saveDemoState(preset: DemoPresetType) {
   if (typeof window === 'undefined') return;
@@ -1006,31 +888,100 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
       return jsonResp({ categories: api.categories, items: api.menuItems });
     }
 
+    // Close Table Session (MUST come before /active-sessions and /session!)
+    if (p.includes('/close-session')) {
+      const parts = p.split('/').filter(Boolean);
+      const tblIdx = parts.indexOf('tables');
+      const tblId = tblIdx >= 0 && parts[tblIdx + 1] ? decodeURIComponent(parts[tblIdx + 1]) : '';
+      const tblNumParam = u.searchParams.get('table_number') || '';
+      const matchedTable = api.tables.find(
+        (t: any) =>
+          (tblId && (t.id === tblId || String(t.tableNumber) === tblId)) ||
+          (tblNumParam && String(t.tableNumber).toLowerCase() === tblNumParam.replace(/^Table\s+/i, '').trim().toLowerCase())
+      );
+      const effectiveTableId = matchedTable?.id || tblId;
+      const effectiveTableNum = matchedTable?.tableNumber || tblNumParam.replace(/^Table\s+/i, '').trim();
+      const sessionId = matchedTable?.activeSessionId || (effectiveTableId ? `sess-demo-${effectiveTableId}` : '');
+
+      api.tables = api.tables.map((t: any) =>
+        t.id === effectiveTableId || (effectiveTableNum && String(t.tableNumber) === String(effectiveTableNum))
+          ? { ...t, status: 'AVAILABLE', isOccupied: false, activeSessionId: undefined }
+          : t
+      );
+      api.orders = api.orders.map((o: any) => {
+        const matchesTable =
+          (effectiveTableId && o.tableId === effectiveTableId) ||
+          (sessionId && o.tableSessionId === sessionId) ||
+          (effectiveTableNum && String(o.tableNumber).replace(/^Table\s+/i, '').trim() === String(effectiveTableNum));
+        if (matchesTable && o.status !== 'CANCELLED') {
+          return { ...o, status: 'COMPLETED', paymentStatus: 'PAID', updatedAt: new Date().toISOString() };
+        }
+        return o;
+      });
+      api.bills = api.bills.map((b: any) => {
+        const matchesBill =
+          (sessionId && b.tableSessionId === sessionId) ||
+          (effectiveTableId && b.tableId === effectiveTableId) ||
+          (effectiveTableNum && String(b.tableNumber).replace(/^Table\s+/i, '').trim() === String(effectiveTableNum));
+        if (matchesBill) {
+          return { ...b, status: 'CLOSED', paymentStatus: 'PAID', closedAt: new Date().toISOString() };
+        }
+        return b;
+      });
+      saveDemoState(preset);
+      realtimeBus.emit('TableSessionClosed', {
+        restaurantId: seed.restaurant.id,
+        tableId: effectiveTableId,
+        tableNumber: effectiveTableNum,
+        tableSessionId: sessionId,
+      });
+      realtimeBus.emit('TableStatusUpdated', {
+        restaurantId: seed.restaurant.id,
+        tableId: effectiveTableId,
+        tableNumber: effectiveTableNum,
+        status: 'AVAILABLE',
+        isOccupied: false,
+      });
+      return jsonResp({ status: 'closed', tableId: effectiveTableId, tableSessionId: sessionId });
+    }
+
     // Active Table Sessions & Per-Table Session (MUST come before /tables!)
     if (p.includes('/active-sessions')) {
       const sessions = api.tables
-        .filter((t: any) => t.status === 'OCCUPIED')
-        .map((t: any) => ({
-          id: `sess-demo-${t.id}`,
-          restaurant_id: seed.restaurant.id,
-          table_id: t.id,
-          table_number: t.tableNumber || t.name,
-          status: 'ACTIVE',
-          session_started_at: new Date().toISOString(),
-        }));
+        .filter((t: any) => t.status === 'OCCUPIED' || t.isOccupied)
+        .map((t: any) => {
+          const sid = t.activeSessionId || `sess-demo-${t.id}`;
+          const tblOrders = api.orders.filter(
+            (o: any) =>
+              o.status !== 'CANCELLED' &&
+              o.status !== 'COMPLETED' &&
+              (o.tableSessionId === sid || o.tableId === t.id || String(o.tableNumber).replace(/^Table\s+/i, '').trim() === String(t.tableNumber))
+          );
+          const totalAmount = tblOrders.reduce((s: number, o: any) => s + Number(o.totalAmount || o.total || 0), 0);
+          return {
+            id: sid,
+            restaurant_id: seed.restaurant.id,
+            table_id: t.id,
+            table_number: t.tableNumber || t.name,
+            status: 'ACTIVE',
+            total_amount: Math.round(totalAmount * 100) / 100,
+            session_started_at: new Date().toISOString(),
+          };
+        });
       return jsonResp(sessions);
     }
     if (p.includes('/session')) {
       const parts = p.split('/');
       const tblIdx = parts.indexOf('tables');
       const tblId = tblIdx >= 0 && parts[tblIdx + 1] ? decodeURIComponent(parts[tblIdx + 1]) : 'tbl-1';
-      const tblNum = u.searchParams.get('table_number') || 'Table 01';
+      const tblNum = u.searchParams.get('table_number') || '01';
+      const matched = api.tables.find((t: any) => t.id === tblId || String(t.tableNumber) === tblId);
       return jsonResp({
-        id: `sess-demo-${tblId}`,
+        id: matched?.activeSessionId || `sess-demo-${matched?.id || tblId}`,
         restaurant_id: seed.restaurant.id,
-        table_id: tblId,
-        table_number: tblNum,
-        status: 'ACTIVE',
+        table_id: matched?.id || tblId,
+        table_number: matched?.tableNumber || tblNum,
+        status: matched?.status === 'OCCUPIED' ? 'ACTIVE' : 'AVAILABLE',
         session_started_at: new Date().toISOString(),
       });
     }
@@ -1125,29 +1076,61 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
         const hasKitchen = rawItems.some((i: any) => !i.targetDestination || i.targetDestination === 'KITCHEN');
         const hasBar = rawItems.some((i: any) => i.targetDestination === 'BAR' || i.station === 'BAR' || i.isAlcoholic);
         const hasHookah = rawItems.some((i: any) => i.targetDestination === 'HOOKAH' || i.station === 'HOOKAH');
+        const cleanTblNum = body.tableNumber ? String(body.tableNumber).replace(/^Table\s+/i, '').trim() : '';
+        const matchedTbl =
+          cleanTblNum && cleanTblNum !== 'DELIVERY'
+            ? api.tables.find((t: any) => String(t.tableNumber) === cleanTblNum || t.id === body.tableId)
+            : null;
+        const resolvedTableId = matchedTbl?.id || body.tableId || '';
+        const resolvedSessionId =
+          body.tableSessionId ||
+          matchedTbl?.activeSessionId ||
+          (resolvedTableId ? `sess-demo-${resolvedTableId}` : '');
+        const subtotalNum = Number(
+          body.subtotal ??
+            rawItems.reduce((s: number, i: any) => s + Number(i.price || 0) * Number(i.quantity || 1), 0)
+        );
+        const taxNum = Number(body.taxAmount ?? body.tax ?? Math.round(subtotalNum * 0.05 * 100) / 100);
+        const totalNum = Number(body.totalAmount ?? body.total ?? Math.round((subtotalNum + taxNum) * 100) / 100);
+
         const created: any = {
           id: `ord-${Date.now()}`,
           orderNumber: `ORD-${1042 + api.orders.length}`,
           restaurantId: seed.restaurant.id,
+          tableId: resolvedTableId,
+          tableSessionId: resolvedSessionId,
           status: body.status || 'PENDING',
           kitchenStatus: body.kitchenStatus || (hasKitchen ? (body.status || 'PENDING') : undefined),
           barStatus: body.barStatus || (hasBar ? (body.status || 'PENDING') : undefined),
           hookahStatus: body.hookahStatus || (hasHookah ? (body.status || 'PENDING') : undefined),
-          paymentStatus: 'PENDING',
+          subtotal: subtotalNum,
+          taxAmount: taxNum,
+          totalAmount: totalNum,
+          total: totalNum,
+          paymentStatus: 'UNPAID',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           ...body,
+          ...(resolvedTableId ? { tableId: resolvedTableId } : {}),
+          ...(resolvedSessionId ? { tableSessionId: resolvedSessionId } : {}),
         };
         api.orders.unshift(created);
-        if (created.tableNumber && created.tableNumber !== 'DELIVERY') {
+        if (matchedTbl) {
           api.tables = api.tables.map((t: any) =>
-            String(t.tableNumber) === String(created.tableNumber) || t.id === created.tableId
-              ? { ...t, status: 'OCCUPIED', isOccupied: true }
+            t.id === matchedTbl.id
+              ? { ...t, status: 'OCCUPIED', isOccupied: true, activeSessionId: resolvedSessionId }
               : t
           );
         }
         saveDemoState(preset);
-        realtimeBus.emit('order_created', { restaurantId: seed.restaurant.id, orderId: created.id, tableNumber: created.tableNumber, data: created });
+        realtimeBus.emit('order_created', {
+          restaurantId: seed.restaurant.id,
+          orderId: created.id,
+          tableId: resolvedTableId,
+          tableNumber: created.tableNumber,
+          tableSessionId: resolvedSessionId,
+          data: created,
+        });
         return jsonResp(created, 201);
       }
 
@@ -1236,7 +1219,158 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
       return jsonResp(api.customerRequests);
     }
     if (p.includes('/notifications')) return jsonResp(api.notifications);
-    if (p.includes('/bills') || p.includes('/billing')) return jsonResp(api.bills);
+    if (p.includes('/taxes')) {
+      if (p.includes('/calculate') && method === 'POST') {
+        const sub = Number(body.subtotal || 0);
+        const taxAmt = Math.round(sub * 0.05 * 100) / 100;
+        return jsonResp({
+          subtotal: sub,
+          taxAmount: taxAmt,
+          totalAmount: Math.round((sub + taxAmt) * 100) / 100,
+          breakdown: [{ name: 'GST', rate: 5, amount: taxAmt }],
+        });
+      }
+      return jsonResp([{ id: 'tax-gst-5', restaurantId: seed.restaurant.id, name: 'GST (5%)', rate: 5, taxType: 'GST', isActive: true }]);
+    }
+    if (p.includes('/bills') || p.includes('/billing')) {
+      if (p.includes('/billing/config')) {
+        if (method === 'PUT' || method === 'PATCH') {
+          const nextBilling = { ...(seed.restaurant.billingSettingsJson || {}), ...body };
+          seed.restaurant.billingSettingsJson = nextBilling;
+          (seed.restaurant as any).billing_settings_json = nextBilling;
+          saveDemoState(preset);
+          return jsonResp({ config: nextBilling });
+        }
+        return jsonResp(seed.restaurant.billingSettingsJson || {});
+      }
+      if (p.includes('/billing/calculate') && method === 'POST') {
+        const tblNum = String(body.tableNumber || '').replace(/^Table\s+/i, '').trim();
+        const tblOrders = api.orders.filter(
+          (o: any) =>
+            o.status !== 'CANCELLED' &&
+            o.paymentStatus !== 'PAID' &&
+            ((body.tableSessionId && o.tableSessionId === body.tableSessionId) ||
+              (tblNum && String(o.tableNumber).replace(/^Table\s+/i, '').trim() === tblNum))
+        );
+        const subtotal = Math.round(tblOrders.reduce((s: number, o: any) => s + Number(o.subtotal || o.total || 0), 0) * 100) / 100;
+        const discPct = Number(body.discountPercentage || 0);
+        const discountAmount = Math.round((Number(body.discountAmount || 0) + (subtotal * discPct) / 100) * 100) / 100;
+        const discounted = Math.max(0, subtotal - discountAmount);
+        const svcPct = Number(body.serviceChargePercentage || 0);
+        const serviceChargeAmount = Math.round(((discounted * svcPct) / 100) * 100) / 100;
+        const taxAmount = Math.round(discounted * 0.05 * 100) / 100;
+        const totalAmount = Math.round((discounted + serviceChargeAmount + taxAmount) * 100) / 100;
+        return jsonResp({ subtotal, discountAmount, serviceChargeAmount, taxAmount, totalAmount, breakdown: [{ name: 'GST', rate: 5, amount: taxAmount }] });
+      }
+      if (p.includes('/billing/generate-invoice') && method === 'POST') {
+        const tblNum = String(body.tableNumber || '').replace(/^Table\s+/i, '').trim();
+        const matchedTbl = api.tables.find((t: any) => String(t.tableNumber) === tblNum || t.id === body.tableId);
+        const sessId = body.tableSessionId || matchedTbl?.activeSessionId || (matchedTbl ? `sess-demo-${matchedTbl.id}` : '');
+        const tblOrders = api.orders.filter(
+          (o: any) =>
+            o.status !== 'CANCELLED' &&
+            ((sessId && o.tableSessionId === sessId) ||
+              (tblNum && String(o.tableNumber).replace(/^Table\s+/i, '').trim() === tblNum))
+        );
+        const items = tblOrders.flatMap((o: any) => o.items || []);
+        const subtotal = Math.round(tblOrders.reduce((s: number, o: any) => s + Number(o.subtotal || o.total || 0), 0) * 100) / 100;
+        const taxAmount = Math.round(subtotal * 0.05 * 100) / 100;
+        const totalAmount = Math.round((subtotal + taxAmount) * 100) / 100;
+        const existingIdx = api.bills.findIndex((b: any) => b.tableSessionId === sessId && b.status !== 'CLOSED');
+        const billObj: any = {
+          id: existingIdx >= 0 ? api.bills[existingIdx].id : `bill-${Date.now()}`,
+          invoiceNumber: existingIdx >= 0 ? api.bills[existingIdx].invoiceNumber : `INV-${1001 + api.bills.length}`,
+          restaurantId: seed.restaurant.id,
+          tableId: matchedTbl?.id || body.tableId || '',
+          tableNumber: tblNum || matchedTbl?.tableNumber || '01',
+          tableSessionId: sessId,
+          items,
+          subtotal,
+          taxAmount,
+          totalAmount,
+          paidAmount: 0,
+          outstandingAmount: totalAmount,
+          status: 'OPEN',
+          paymentStatus: 'UNPAID',
+          createdAt: new Date().toISOString(),
+        };
+        if (existingIdx >= 0) api.bills[existingIdx] = billObj;
+        else api.bills.unshift(billObj);
+        saveDemoState(preset);
+        realtimeBus.emit('bill_updated', { restaurantId: seed.restaurant.id, billId: billObj.id, tableNumber: billObj.tableNumber, data: billObj });
+        return jsonResp({ bill: billObj });
+      }
+      if (p.includes('/mark-payment') && method === 'POST') {
+        const parts = p.split('/').filter(Boolean);
+        const billId = decodeURIComponent(parts[parts.length - 2] || '');
+        let updatedBill: any = null;
+        api.bills = api.bills.map((b: any) => {
+          if (b.id === billId) {
+            updatedBill = {
+              ...b,
+              paymentStatus: 'PAID',
+              paymentMethod: body.paymentMethod || 'CASH',
+              paidAmount: b.totalAmount || b.total || 0,
+              outstandingAmount: 0,
+              status: body.autoCloseTable ? 'CLOSED' : 'PAID',
+              paidAt: new Date().toISOString(),
+            };
+            return updatedBill;
+          }
+          return b;
+        });
+        if (updatedBill) {
+          api.orders = api.orders.map((o: any) =>
+            o.tableSessionId === updatedBill.tableSessionId || (updatedBill.tableNumber && String(o.tableNumber).replace(/^Table\s+/i, '').trim() === String(updatedBill.tableNumber))
+              ? { ...o, paymentStatus: 'PAID', ...(body.autoCloseTable ? { status: 'COMPLETED' } : {}) }
+              : o
+          );
+          if (body.autoCloseTable) {
+            api.tables = api.tables.map((t: any) =>
+              t.id === updatedBill.tableId || String(t.tableNumber) === String(updatedBill.tableNumber)
+                ? { ...t, status: 'AVAILABLE', isOccupied: false, activeSessionId: undefined }
+                : t
+            );
+            realtimeBus.emit('TableSessionClosed', { restaurantId: seed.restaurant.id, tableId: updatedBill.tableId, tableNumber: updatedBill.tableNumber, tableSessionId: updatedBill.tableSessionId });
+          }
+          saveDemoState(preset);
+          realtimeBus.emit('BillPaid', { restaurantId: seed.restaurant.id, billId: updatedBill.id, paymentStatus: 'PAID', data: updatedBill });
+        }
+        return jsonResp({ bill: updatedBill || {} });
+      }
+      if (p.includes('/close-table') && method === 'POST') {
+        const parts = p.split('/').filter(Boolean);
+        const billId = decodeURIComponent(parts[parts.length - 2] || '');
+        const b = api.bills.find((bill: any) => bill.id === billId);
+        if (b) {
+          b.status = 'CLOSED';
+          b.paymentStatus = 'PAID';
+          api.tables = api.tables.map((t: any) =>
+            t.id === b.tableId || String(t.tableNumber) === String(b.tableNumber)
+              ? { ...t, status: 'AVAILABLE', isOccupied: false, activeSessionId: undefined }
+              : t
+          );
+          api.orders = api.orders.map((o: any) =>
+            o.tableSessionId === b.tableSessionId || String(o.tableNumber).replace(/^Table\s+/i, '').trim() === String(b.tableNumber)
+              ? { ...o, status: 'COMPLETED', paymentStatus: 'PAID' }
+              : o
+          );
+          saveDemoState(preset);
+          realtimeBus.emit('TableSessionClosed', { restaurantId: seed.restaurant.id, tableId: b.tableId, tableNumber: b.tableNumber, tableSessionId: b.tableSessionId });
+          realtimeBus.emit('TableStatusUpdated', { restaurantId: seed.restaurant.id, tableId: b.tableId, tableNumber: b.tableNumber, status: 'AVAILABLE', isOccupied: false });
+        }
+        return jsonResp({ status: 'closed', bill: b || {} });
+      }
+      if (p.includes('/report-customer-payment') && method === 'POST') {
+        const parts = p.split('/').filter(Boolean);
+        const billId = decodeURIComponent(parts[parts.length - 2] || '');
+        api.bills = api.bills.map((b: any) => (b.id === billId ? { ...b, paymentStatus: 'PAYMENT_AWAITING_CONFIRMATION' } : b));
+        saveDemoState(preset);
+        realtimeBus.emit('bill_updated', { restaurantId: seed.restaurant.id, billId });
+        return jsonResp({ status: 'success', paymentStatus: 'PAYMENT_AWAITING_CONFIRMATION' });
+      }
+      return jsonResp(api.bills);
+    }
     if (p.includes('/bar')) return jsonResp({ categories: [], items: api.menuItems.filter((m) => (m as any).station === 'BAR') });
 
     return jsonResp({});
