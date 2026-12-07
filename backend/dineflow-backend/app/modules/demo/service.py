@@ -6,7 +6,7 @@ from jose import jwt as jose_jwt
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config.settings import settings
+from app.core.config.settings import get_settings
 from app.modules.business_day.models import BusinessDay
 from app.modules.menu.models import MenuCategory, MenuItem
 from app.modules.restaurants.models import Restaurant
@@ -32,6 +32,7 @@ def get_demo_restaurant_id(preset: Optional[str]) -> str:
 
 
 def issue_demo_token(restaurant_id: str) -> str:
+    settings = get_settings()
     now = datetime.now(timezone.utc)
     payload = {
         "sub": DEMO_OWNER_UID,
