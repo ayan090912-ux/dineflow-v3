@@ -763,7 +763,15 @@ export function syncDemoStateFromStorage(preset: DemoPresetType): boolean {
     if (Array.isArray(parsed.categories)) api.categories = parsed.categories;
     if (Array.isArray(parsed.menuItems)) api.menuItems = parsed.menuItems;
     if (Array.isArray(parsed.tables)) api.tables = parsed.tables;
-    if (Array.isArray(parsed.orders)) api.orders = parsed.orders;
+    if (Array.isArray(parsed.orders)) {
+      const seenIds = new Set<string>();
+      api.orders = parsed.orders.filter((o: any) => {
+        if (!o || !o.id) return false;
+        if (seenIds.has(o.id)) return false;
+        seenIds.add(o.id);
+        return true;
+      });
+    }
     if (Array.isArray(parsed.employees)) api.employees = parsed.employees;
     if (Array.isArray(parsed.inventory)) api.inventory = parsed.inventory;
     if (Array.isArray(parsed.customerRequests)) api.customerRequests = parsed.customerRequests;

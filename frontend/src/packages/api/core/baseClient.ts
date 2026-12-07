@@ -182,18 +182,27 @@ export class BaseApiClient {
 
     if (typeof window !== 'undefined' && window.addEventListener) {
       window.addEventListener('storage', (e) => {
+        const isDemoSandbox =
+          window.location.pathname.startsWith('/demo') ||
+          sessionStorage.getItem('dinely_owner_token') === 'demo-owner-token';
+        if (isDemoSandbox) return;
         if (e.key === DATABASE_STORAGE_KEY) {
           this.loadDatabase();
-          realtimeBus.emit('OrderCreated' as any, {
-            type: 'OrderCreated',
-            timestamp: new Date().toISOString(),
-          });
         }
       });
     }
   }
 
+  private isDemoSandbox(): boolean {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.location.pathname.startsWith('/demo') ||
+      sessionStorage.getItem('dinely_owner_token') === 'demo-owner-token'
+    );
+  }
+
   public loadDatabase() {
+    if (this.isDemoSandbox()) return;
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         const raw = localStorage.getItem(DATABASE_STORAGE_KEY);
@@ -205,7 +214,18 @@ export class BaseApiClient {
           this.categories = db.categories || [];
           this.barCategories = db.barCategories || [];
           this.barMenuItems = db.barMenuItems || [];
-          this.orders = db.orders || [];
+          const rawOrders = Array.isArray(db.orders) ? db.orders : [];
+          if (rawOrders.length > 0) {
+            const seenOrderIds = new Set<string>();
+            this.orders = rawOrders.filter((o: any) => {
+              if (!o || !o.id) return false;
+              if (seenOrderIds.has(o.id)) return false;
+              seenOrderIds.add(o.id);
+              return true;
+            });
+          } else {
+            this.orders = [];
+          }
           this.fulfillmentTickets = db.fulfillmentTickets || [];
           this.tables = db.tables || [];
           this.tableSessions = db.tableSessions || [];
@@ -340,6 +360,7 @@ export class BaseApiClient {
   }
 
   public saveDatabase(immediate: boolean = false) {
+    if (this.isDemoSandbox()) return;
     if (immediate) {
       if (this._saveDbTimeout) {
         clearTimeout(this._saveDbTimeout);
@@ -489,13 +510,40 @@ export class BaseApiClient {
     options: RequestInit = {},
     scope?: PortalScope
   ): Promise<T> {
+    const method = (options.method || 'GET').toUpperCase();
+    const targetScope = scope || getPortalScopeFromPath();
+    if (method === 'GET' && !options.signal) {
+      const inFlightKey = `GET:${endpoint}:${targetScope}`;
+      const existing = this.inFlightRequests.get(inFlightKey);
+      if (existing) {
+        return existing as Promise<T>;
+      }
+      const reqPromise = this._executeProtectedRequestInner<T>(endpoint, options, scope).finally(() => {
+        this.inFlightRequests.delete(inFlightKey);
+      });
+      this.inFlightRequests.set(inFlightKey, reqPromise);
+      return reqPromise;
+    }
+    return this._executeProtectedRequestInner<T>(endpoint, options, scope);
+  }
+
+  private async _executeProtectedRequestInner<T = any>(
+    endpoint: string,
+    options: RequestInit = {},
+    scope?: PortalScope
+  ): Promise<T> {
     const targetScope = scope || getPortalScopeFromPath();
     const isStaffScope = ['KITCHEN', 'WAITER', 'BAR', 'HOOKAH', 'INVENTORY', 'STAFF'].includes(targetScope);
     const apiBase = getApiBaseUrl();
     const url = endpoint.startsWith('http') ? endpoint : `${apiBase}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
 
     let token: string | null = null;
-    if (targetScope === 'ADMIN') {
+    if (this.isDemoSandbox()) {
+      token =
+        sessionStorage.getItem('dinely_owner_token') ||
+        sessionStorage.getItem('dinely_staff_token') ||
+        'demo-owner-token';
+    } else if (targetScope === 'ADMIN') {
       await ensureFirebaseAuthReady();
       token = await getValidFirebaseIdToken(false);
       if (!token) {

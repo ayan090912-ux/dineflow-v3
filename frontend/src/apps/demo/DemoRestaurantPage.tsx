@@ -229,7 +229,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   useEffect(() => {
     if (!selectedPreset) return;
     const onStorage = (e: StorageEvent) => {
-      if (e.key === `dinely_demo_state_${selectedPreset}`) {
+      if (e.key === `dinely_demo_state_v3_${selectedPreset}`) {
         syncDemoStateFromStorage(selectedPreset);
       }
     };

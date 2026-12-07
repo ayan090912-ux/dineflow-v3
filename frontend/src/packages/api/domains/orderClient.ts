@@ -51,7 +51,10 @@ export class OrderClient {
       if (Array.isArray(rawOrds)) {
         const remoteOrds: Order[] = rawOrds.map((data: any) => normalizeOrder(data));
         if (!options?.station && !options?.eventId) {
-          this.base.orders = this.base.orders.filter((o) => o.restaurantId !== targetId).concat(remoteOrds);
+          const remoteIds = new Set(remoteOrds.map((o) => o.id));
+          this.base.orders = this.base.orders
+            .filter((o) => o.restaurantId !== targetId && !remoteIds.has(o.id))
+            .concat(remoteOrds);
           this.base.saveDatabase();
         }
         return remoteOrds;

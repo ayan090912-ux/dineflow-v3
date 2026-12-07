@@ -1207,7 +1207,7 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
         setViewError(err?.message || 'Failed to initialize restaurant operating system.');
       }
     }
-  }, [activeRestaurant, currentRestaurant?.id, tables.length]);
+  }, [activeRestaurant, currentRestaurant?.id]);
 
   const handleRefreshOrders = useCallback(async () => {
     const targetRestId = activeRestaurant?.id || currentRestaurant?.id || api.getCurrentRestaurantId();
