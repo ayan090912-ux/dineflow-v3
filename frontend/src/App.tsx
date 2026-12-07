@@ -672,6 +672,21 @@ function AppContent() {
   const renderRoute = useMemo(() => {
     // 0. Multi-Tenant Restaurant Operating System Routing (*.dinely.food or custom domains)
     if (domainResolution.isTenantSubdomain) {
+      if (domainResolution.slug === 'demo' || domainResolution.slug === 'demo-cart') {
+        const preset = domainResolution.slug === 'demo-cart' ? 'FOOD_CART' : 'RESTAURANT';
+        const isCustomerPath =
+          cleanPath.startsWith('/menu') ||
+          cleanPath.startsWith('/customer') ||
+          cleanPath.startsWith('/cart/menu');
+        const target = `https://dinely.food/demo?preset=${preset}${isCustomerPath ? '&view=customer' : ''}`;
+        window.location.replace(target);
+        return (
+          <LoadingScreen
+            status="Opening Live Demo..."
+            substatus="Connecting to Dinely Demo OS..."
+          />
+        );
+      }
       // Platform Admin is NOT a tenant route: redirect to dinely.food
       if (cleanPath.startsWith('/admin')) {
         window.location.href = `https://dinely.food${cleanPath}`;
