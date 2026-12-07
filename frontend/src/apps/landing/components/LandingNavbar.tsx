@@ -62,13 +62,13 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
   return (
     <>
       <header
-        className={`sticky top-0 z-50 w-full transition-all duration-300 backdrop-blur-2xl backdrop-saturate-150 border-b ${
+        className={`fixed top-3 left-3 right-3 sm:left-6 sm:right-6 z-50 mx-auto max-w-7xl rounded-full transition-all duration-300 backdrop-blur-2xl backdrop-saturate-150 border ${
           isScrolled
-            ? 'bg-[#090b10]/75 border-white/[0.12] shadow-[0_12px_40px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] py-3.5'
-            : 'bg-[#090b10]/45 border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] py-4 sm:py-5'
+            ? 'bg-[#090b10]/65 border-white/[0.18] shadow-[0_16px_48px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.22)] py-2.5'
+            : 'bg-white/[0.06] border-white/[0.16] shadow-[0_12px_36px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.22)] py-3'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 flex items-center justify-between">
+        <div className="px-4 sm:px-6 flex items-center justify-between">
           <div className="flex items-center gap-4 sm:gap-6">
             {/* Canonical Dinely Brand */}
             <button

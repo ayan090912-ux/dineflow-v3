@@ -22,7 +22,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   onSeeHowItWorks,
 }) => {
   return (
-    <section className="relative min-h-[calc(100vh-80px)] w-full flex flex-col justify-between overflow-hidden select-none pb-16 lg:pb-24 pt-4 sm:pt-8">
+    <section className="relative min-h-screen w-full flex flex-col justify-between overflow-hidden select-none pb-16 lg:pb-24 pt-24 sm:pt-28">
       {/* Background Video with Atmosphere */}
       <video
         className="absolute inset-0 h-full w-full object-cover"
