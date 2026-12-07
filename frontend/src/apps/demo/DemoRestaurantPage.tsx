@@ -503,6 +503,19 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
           )}
         </Suspense>
       </div>
+
+      {activeView === 'owner' && (
+        <a
+          href={`https://wa.me/917596961619?text=${encodeURIComponent('Hi, I am testing the Dinely Demo OS and would like more details or help.')}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="fixed bottom-5 right-5 z-[60] inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 backdrop-blur-2xl border border-emerald-400/35 shadow-[0_12px_32px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.18)] text-emerald-100 text-xs font-semibold transition-all hover:scale-[1.02]"
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span>Need Help? WhatsApp Us</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </a>
+      )}
     </div>
   );
 };

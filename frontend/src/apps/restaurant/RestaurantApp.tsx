@@ -2514,6 +2514,17 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
                   >
                     Kitchen KDS
                   </Button>
+                  {currentRestaurant?.id?.startsWith('demo-') && (
+                    <a
+                      href={`https://wa.me/917596961619?text=${encodeURIComponent('Hi, I am testing the Dinely Demo Restaurant OS and would like more details or help.')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 text-xs font-semibold px-3.5 py-2 transition-colors"
+                    >
+                      <PhoneCall className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>WhatsApp Help</span>
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
