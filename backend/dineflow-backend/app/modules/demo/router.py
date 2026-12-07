@@ -4,7 +4,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
+from app.core.database.connection import get_db
 from app.modules.demo.service import (
     DEMO_RESET_INTERVAL_SECONDS,
     ensure_demo_fresh,
