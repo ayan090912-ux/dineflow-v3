@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { DinelyLogo } from '../../packages/ui';
 import { api } from '../../packages/api/client';
+import { getApiBaseUrl } from '../../packages/api/core/helpers';
+import { realtimeBus } from '../../packages/api/realtime';
 import { Restaurant } from '../../packages/types';
 import {
   DemoPresetType,
@@ -140,12 +142,10 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   const [selectedPreset, setSelectedPreset] = useState<DemoPresetType | null>(
     initialParams.current.preset
   );
-  const [demoRestaurant, setDemoRestaurant] = useState<Restaurant | null>(() => {
-    if (initialParams.current?.preset) {
-      return installDemoEnvironment(initialParams.current.preset);
-    }
-    return null;
-  });
+  const [demoRestaurant, setDemoRestaurant] = useState<Restaurant | null>(null);
+  const [isBootstrapping, setIsBootstrapping] = useState<boolean>(Boolean(initialParams.current.preset));
+  const [demoNextResetAt, setDemoNextResetAt] = useState<number | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(600);
   const [activeView, setActiveView] = useState<DemoView>(
     initialParams.current.view
   );
@@ -154,6 +154,96 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   );
   const [sessionKey, setSessionKey] = useState<number>(1);
   const [resetNotice, setResetNotice] = useState<string | null>(null);
+
+  const bootstrapBackendDemo = useCallback(async (preset: DemoPresetType, forceReset = false): Promise<Restaurant> => {
+    try {
+      const apiBase = getApiBaseUrl();
+      const endpoint = forceReset
+        ? `${apiBase}/demo/reset?preset=${encodeURIComponent(preset)}`
+        : `${apiBase}/demo/bootstrap?preset=${encodeURIComponent(preset)}`;
+      const res = await fetch(endpoint, { method: forceReset ? 'POST' : 'GET' });
+      if (res.ok) {
+        const data = await res.json();
+        restoreDemoEnvironment();
+        if (typeof window !== 'undefined') {
+          (window as any).__DINELY_DEMO_MOCK__ = false;
+          if (data.demoToken) {
+            sessionStorage.setItem('dinely_owner_token', data.demoToken);
+            sessionStorage.setItem('dinely_staff_token', data.demoToken);
+          }
+        }
+        const rest: Restaurant = data.restaurant;
+        api.restaurants = [rest];
+        if (data.demoOwnerUser) {
+          api.currentUsersByScope.OWNER = data.demoOwnerUser;
+          api.currentUsersByScope.STAFF = data.demoOwnerUser;
+        }
+        api.invalidateQueryCache();
+        if (data.demoNextResetAt) {
+          const nextMs = new Date(data.demoNextResetAt).getTime();
+          setDemoNextResetAt(nextMs);
+          setRemainingSeconds(Math.max(0, Math.floor((nextMs - Date.now()) / 1000)));
+        }
+        realtimeBus.connect(rest.id, 'OWNER', undefined, data.demoToken);
+        return rest;
+      }
+    } catch (err) {
+      console.warn('[Demo] Backend bootstrap unavailable, using local fallback:', err);
+    }
+    if (typeof window !== 'undefined') {
+      (window as any).__DINELY_DEMO_MOCK__ = true;
+    }
+    const localRest = forceReset ? resetDemoEnvironment(preset) : installDemoEnvironment(preset);
+    setDemoNextResetAt(Date.now() + 600 * 1000);
+    setRemainingSeconds(600);
+    return localRest;
+  }, []);
+
+  useEffect(() => {
+    if (!initialParams.current.preset) return;
+    let cancelled = false;
+    setIsBootstrapping(true);
+    bootstrapBackendDemo(initialParams.current.preset).then((rest) => {
+      if (cancelled) return;
+      setDemoRestaurant(rest);
+      setIsBootstrapping(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [bootstrapBackendDemo]);
+
+  useEffect(() => {
+    if (!selectedPreset || !demoNextResetAt) return;
+    const interval = setInterval(() => {
+      const secs = Math.max(0, Math.floor((demoNextResetAt - Date.now()) / 1000));
+      setRemainingSeconds(secs);
+      if (secs <= 0) {
+        bootstrapBackendDemo(selectedPreset, false).then((rest) => {
+          setDemoRestaurant(rest);
+          setSessionKey((k) => k + 1);
+          setResetNotice('10-minute demo session reset back to clean state.');
+          setTimeout(() => setResetNotice(null), 4000);
+        });
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [selectedPreset, demoNextResetAt, bootstrapBackendDemo]);
+
+  useEffect(() => {
+    if (!selectedPreset) return;
+    const unsub = realtimeBus.subscribe((event: any) => {
+      if (event.type === 'DemoReset') {
+        bootstrapBackendDemo(selectedPreset, false).then((rest) => {
+          setDemoRestaurant(rest);
+          setSessionKey((k) => k + 1);
+          setResetNotice('Demo restaurant reset back to clean state.');
+          setTimeout(() => setResetNotice(null), 4000);
+        });
+      }
+    });
+    return () => unsub();
+  }, [selectedPreset, bootstrapBackendDemo]);
 
   const syncDemoUrl = useCallback(
     (preset: DemoPresetType | null, view: DemoView, restId?: string, table?: string) => {
@@ -180,21 +270,23 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   }, []);
 
   const launchPreset = useCallback(
-    (preset: DemoPresetType, view: DemoView = 'owner') => {
-      const seeded = installDemoEnvironment(preset);
-      syncDemoUrl(preset, view, seeded.id, customerTable);
+    async (preset: DemoPresetType, view: DemoView = 'owner') => {
+      setIsBootstrapping(true);
       setSelectedPreset(preset);
-      setDemoRestaurant(seeded);
       setActiveView(view);
+      const seeded = await bootstrapBackendDemo(preset, false);
+      syncDemoUrl(preset, view, seeded.id, customerTable);
+      setDemoRestaurant(seeded);
+      setIsBootstrapping(false);
       setSessionKey((k) => k + 1);
       setResetNotice(null);
     },
-    [customerTable, syncDemoUrl]
+    [customerTable, syncDemoUrl, bootstrapBackendDemo]
   );
 
   const switchView = useCallback(
     (view: DemoView) => {
-      if (selectedPreset) {
+      if (selectedPreset && (window as any).__DINELY_DEMO_MOCK__) {
         syncDemoStateFromStorage(selectedPreset);
       }
       syncDemoUrl(selectedPreset, view, demoRestaurant?.id, customerTable);
@@ -204,9 +296,9 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   );
 
   const handleResetDemo = useCallback(
-    (reason?: string) => {
+    async (reason?: string) => {
       if (!selectedPreset) return;
-      const seeded = resetDemoEnvironment(selectedPreset);
+      const seeded = await bootstrapBackendDemo(selectedPreset, true);
       setDemoRestaurant(seeded);
       setSessionKey((k) => k + 1);
       if (reason) {
@@ -214,7 +306,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
         setTimeout(() => setResetNotice(null), 4000);
       }
     },
-    [selectedPreset]
+    [selectedPreset, bootstrapBackendDemo]
   );
 
   const handleSwitchVenue = useCallback(() => {
@@ -471,22 +563,35 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
       </div>
 
       {activeView === 'owner' && (
-        <a
-          href={`https://wa.me/917596961619?text=${encodeURIComponent('Hi, I am testing the Dinely Demo OS and would like more details or help.')}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="fixed bottom-5 right-5 z-[60] inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 backdrop-blur-2xl border border-emerald-400/40 shadow-[0_12px_32px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.18)] text-emerald-50 text-[13px] font-semibold transition-all hover:scale-[1.02]"
-        >
-          <svg
-            viewBox="0 0 32 32"
-            className="w-5 h-5 fill-[#25D366] shrink-0"
-            aria-hidden="true"
+        <div className="fixed bottom-5 right-5 z-[60] flex items-center gap-2.5">
+          <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-950/75 backdrop-blur-2xl border border-white/15 shadow-lg text-xs text-slate-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+            <span>Demo resets in {String(Math.floor(remainingSeconds / 60)).padStart(2, '0')}:{String(remainingSeconds % 60).padStart(2, '0')}</span>
+            <button
+              type="button"
+              onClick={() => handleResetDemo('Demo reset to clean state.')}
+              className="ml-1 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+            >
+              Reset
+            </button>
+          </div>
+          <a
+            href={`https://wa.me/917596961619?text=${encodeURIComponent('Hi, I am testing the Dinely Demo OS and would like more details or help.')}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 backdrop-blur-2xl border border-emerald-400/40 shadow-[0_12px_32px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.18)] text-emerald-50 text-[13px] font-semibold transition-all hover:scale-[1.02]"
           >
-            <path d="M16.01 3.2c-7.06 0-12.8 5.73-12.8 12.8 0 2.26.59 4.46 1.71 6.4L3.1 28.8l6.58-1.72a12.76 12.76 0 0 0 6.33 1.68h.01c7.06 0 12.8-5.73 12.8-12.8 0-3.42-1.33-6.63-3.75-9.05A12.71 12.71 0 0 0 16.01 3.2zm7.46 18.21c-.31.88-1.82 1.68-2.54 1.78-.65.1-1.47.14-2.37-.15-.55-.18-1.25-.41-2.15-.8-3.79-1.64-6.26-5.45-6.45-5.71-.19-.25-1.54-2.05-1.54-3.91 0-1.86.97-2.77 1.32-3.15.34-.38.75-.48 1-.48h.72c.23 0 .54-.09.85.65.31.75 1.07 2.61 1.16 2.8.1.19.16.41.03.66-.13.25-.19.41-.38.63-.19.22-.4.49-.57.66-.19.19-.38.4-.16.78.22.38.97 1.6 2.08 2.59 1.43 1.28 2.64 1.68 3.02 1.87.38.19.6.16.82-.1.22-.25.94-1.1 1.19-1.48.25-.38.5-.31.85-.19.34.13 2.2 1.04 2.58 1.23.38.19.63.28.72.44.09.16.09.91-.22 1.79z" />
-          </svg>
-          <span>Need Help? WhatsApp Us</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </a>
+            <svg
+              viewBox="0 0 32 32"
+              className="w-5 h-5 fill-[#25D366] shrink-0"
+              aria-hidden="true"
+            >
+              <path d="M16.01 3.2c-7.06 0-12.8 5.73-12.8 12.8 0 2.26.59 4.46 1.71 6.4L3.1 28.8l6.58-1.72a12.76 12.76 0 0 0 6.33 1.68h.01c7.06 0 12.8-5.73 12.8-12.8 0-3.42-1.33-6.63-3.75-9.05A12.71 12.71 0 0 0 16.01 3.2zm7.46 18.21c-.31.88-1.82 1.68-2.54 1.78-.65.1-1.47.14-2.37-.15-.55-.18-1.25-.41-2.15-.8-3.79-1.64-6.26-5.45-6.45-5.71-.19-.25-1.54-2.05-1.54-3.91 0-1.86.97-2.77 1.32-3.15.34-.38.75-.48 1-.48h.72c.23 0 .54-.09.85.65.31.75 1.07 2.61 1.16 2.8.1.19.16.41.03.66-.13.25-.19.41-.38.63-.19.22-.4.49-.57.66-.19.19-.38.4-.16.78.22.38.97 1.6 2.08 2.59 1.43 1.28 2.64 1.68 3.02 1.87.38.19.6.16.82-.1.22-.25.94-1.1 1.19-1.48.25-.38.5-.31.85-.19.34.13 2.2 1.04 2.58 1.23.38.19.63.28.72.44.09.16.09.91-.22 1.79z" />
+            </svg>
+            <span>Need Help? WhatsApp Us</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </a>
+        </div>
       )}
     </div>
   );
