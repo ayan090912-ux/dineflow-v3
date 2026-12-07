@@ -291,8 +291,8 @@ class RealTimeEventBus {
       }
     }
 
-    // Demo sandbox runs 100% locally via BroadcastChannel + storage sync — no external WebSocket needed
-    if (cleanRest.startsWith('demo-')) {
+    // Only skip external WebSocket when offline demo mock is active
+    if (cleanRest.startsWith('demo-') && typeof window !== 'undefined' && (window as any).__DINELY_DEMO_MOCK__ === true) {
       this.setStatus('CONNECTED');
       return;
     }

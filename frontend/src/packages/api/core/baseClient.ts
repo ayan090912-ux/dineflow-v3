@@ -196,7 +196,7 @@ export class BaseApiClient {
   private isDemoSandbox(): boolean {
     if (typeof window === 'undefined') return false;
     return (
-      window.location.pathname.startsWith('/demo') ||
+      (window as any).__DINELY_DEMO_MOCK__ === true ||
       sessionStorage.getItem('dinely_owner_token') === 'demo-owner-token'
     );
   }
@@ -543,6 +543,8 @@ export class BaseApiClient {
         sessionStorage.getItem('dinely_owner_token') ||
         sessionStorage.getItem('dinely_staff_token') ||
         'demo-owner-token';
+    } else if (typeof window !== 'undefined' && window.location.pathname.startsWith('/demo') && sessionStorage.getItem('dinely_owner_token')) {
+      token = sessionStorage.getItem('dinely_owner_token');
     } else if (targetScope === 'ADMIN') {
       await ensureFirebaseAuthReady();
       token = await getValidFirebaseIdToken(false);

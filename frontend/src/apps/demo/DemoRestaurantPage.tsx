@@ -267,6 +267,15 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     [onBack, onCreateRestaurant, onNavigate]
   );
 
+  if (isBootstrapping) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#090A0F] text-white/75 gap-3">
+        <div className="w-8 h-8 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
+        <span className="text-sm font-medium">Preparing Live Demo Restaurant...</span>
+      </div>
+    );
+  }
+
   // ── 1. Venue Type Picker Screen ─────────────────────────────────────────────
   if (!selectedPreset || !demoRestaurant) {
     return (

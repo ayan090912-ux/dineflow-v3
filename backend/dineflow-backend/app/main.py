@@ -535,16 +535,41 @@ async def _business_day_rollover_daemon():
             print("[ROLLOVER DAEMON LOOP ERROR]:", loop_err)
         await asyncio.sleep(60)
 
+async def _demo_auto_reset_daemon():
+    """Periodically check demo restaurants and reset them back to zero every 10 minutes."""
+    await asyncio.sleep(15)
+    from app.modules.demo.service import ensure_demo_fresh
+    from app.modules.demo.router import broadcast_demo_reset
+    while True:
+        try:
+            async with AsyncSessionLocal() as session:
+                for preset_name in ("RESTAURANT", "FOOD_CART"):
+                    try:
+                        rest, reset_at, did_reset = await ensure_demo_fresh(session, preset_name)
+                        if did_reset:
+                            await broadcast_demo_reset(rest.id, reset_at)
+                    except Exception as demo_err:
+                        print(f"[DEMO RESET DAEMON ERROR {preset_name}]:", demo_err)
+        except asyncio.CancelledError:
+            break
+        except Exception as loop_err:
+            print("[DEMO RESET DAEMON LOOP ERROR]:", loop_err)
+        await asyncio.sleep(30)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Launch startup migration tasks asynchronously in background so uvicorn binds to port immediately
     bg_task = asyncio.create_task(_background_startup_init())
     rollover_task = asyncio.create_task(_business_day_rollover_daemon())
+    demo_reset_task = asyncio.create_task(_demo_auto_reset_daemon())
     yield
     if not bg_task.done():
         bg_task.cancel()
     if not rollover_task.done():
         rollover_task.cancel()
+    if not demo_reset_task.done():
+        demo_reset_task.cancel()
 
 
 app = FastAPI(
@@ -746,8 +771,10 @@ from app.modules.menu.library_router import library_router
 
 from app.modules.printers.router import router as printer_router
 from app.modules.payments.router import router as payment_router
+from app.modules.demo.router import router as demo_router
 
 # API Routes
+app.include_router(demo_router, prefix="/api/v1/demo", tags=["Demo"])
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["Authentication"])
 app.include_router(staff_auth_router, prefix="/api/v1/staff/auth", tags=["Staff Authentication"])
 app.include_router(staff_auth_router, prefix="/api/v1/auth/staff", tags=["Staff Authentication Alias"])
