@@ -391,7 +391,7 @@ async def reset_demo_restaurant(db: AsyncSession, preset: Optional[str] = "RESTA
         )
         db.add(rest)
     else:
-        rest.is_deleted = False
+        rest.deleted_at = None
         rest.is_approved = True
         rest.lifecycle_status = "APPROVED"
         rest.status = "OPEN"
