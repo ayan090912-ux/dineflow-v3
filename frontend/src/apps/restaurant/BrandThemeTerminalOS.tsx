@@ -565,7 +565,7 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
                 defaultLabel: 'Default Restaurant Atmosphere Active',
                 fileRef: bannerFileInputRef,
               },
-              ...(hasBar
+              ...(restaurant?.hasBar === true || restaurant?.businessType === 'BAR'
                 ? [
                     {
                       key: 'barBannerUrl' as const,
@@ -576,7 +576,7 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
                     },
                   ]
                 : []),
-              ...(hasHookah
+              ...(restaurant?.hasHookah !== false
                 ? [
                     {
                       key: 'hookahBannerUrl' as const,
