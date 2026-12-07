@@ -430,8 +430,11 @@ export const CustomerApp: React.FC<{ tableNumber?: string; restaurantId?: string
     }, 3000);
 
     const heartbeatInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+        return;
+      }
       fetchLiveCustomerOrders();
-    }, 4000);
+    }, 15000);
 
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {

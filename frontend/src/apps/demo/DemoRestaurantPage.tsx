@@ -271,14 +271,15 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   if (!selectedPreset || !demoRestaurant) {
     return (
       <div className="min-h-screen bg-[#07080C] text-white flex flex-col relative overflow-hidden">
-        {/* Subtle ambient depth for glassmorphism refraction */}
+        {/* Subtle ambient depth using zero-cost radial gradients */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[420px] rounded-full bg-amber-500/[0.06] blur-[140px]" />
-          <div className="absolute bottom-[-160px] right-[12%] w-[520px] h-[360px] rounded-full bg-emerald-500/[0.05] blur-[130px]" />
-        </div>
+          style={{
+            background:
+              'radial-gradient(60% 45% at 50% 0%, rgba(245, 158, 11, 0.08) 0%, transparent 70%), radial-gradient(45% 40% at 85% 95%, rgba(16, 185, 129, 0.07) 0%, transparent 70%)',
+          }}
+        />
 
         {/* Frosted glass top bar */}
         <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#090B10]/65 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
@@ -340,7 +341,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
                     launchPreset(option.id, 'owner');
                   }
                 }}
-                className={`group cursor-pointer rounded-3xl border border-white/[0.11] ${option.accent} bg-white/[0.035] backdrop-blur-2xl backdrop-saturate-150 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.1)] p-7 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40`}
+                className={`group cursor-pointer rounded-3xl border border-white/[0.11] ${option.accent} bg-white/[0.035] backdrop-blur-xl shadow-[0_24px_60px_-15px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.1)] p-7 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-6">
