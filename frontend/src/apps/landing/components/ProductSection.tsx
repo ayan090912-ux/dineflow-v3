@@ -71,8 +71,15 @@ export const ProductSection: React.FC = () => {
   ];
 
   return (
-    <section id="product" className="relative w-full py-24 sm:py-32 scroll-mt-20 border-t border-white/[0.06]">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+    <section
+      id="product"
+      className="relative w-full py-24 sm:py-32 scroll-mt-20 border-t border-white/[0.06] overflow-hidden"
+      style={{
+        background:
+          'radial-gradient(60% 50% at 15% 20%, rgba(245, 158, 11, 0.08) 0%, transparent 70%), radial-gradient(50% 45% at 85% 75%, rgba(16, 185, 129, 0.06) 0%, transparent 70%)',
+      }}
+    >
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 relative z-10">
         {/* Section Header */}
         <div className="max-w-2xl">
           <div className="text-[11.5px] font-mono tracking-wider uppercase text-amber-400 font-semibold mb-3">
@@ -95,11 +102,11 @@ export const ProductSection: React.FC = () => {
             return (
               <div
                 key={f.title}
-                className="group rounded-2xl p-6 border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/[0.14] transition-all duration-200 flex flex-col justify-between"
+                className="group rounded-2xl p-6 border border-white/[0.11] bg-white/[0.04] backdrop-blur-xl shadow-[0_20px_50px_-15px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.1)] hover:bg-white/[0.07] hover:border-white/[0.2] hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <div className="h-10 w-10 rounded-xl bg-white/[0.06] flex items-center justify-center text-white/80 group-hover:text-amber-400 transition-colors">
+                    <div className="h-10 w-10 rounded-xl bg-white/[0.07] border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-center text-white/85 group-hover:text-amber-400 group-hover:border-amber-400/30 transition-colors">
                       <Icon className="h-5 w-5" />
                     </div>
                     <span className="text-[11px] font-mono text-white/40 uppercase tracking-wider">
