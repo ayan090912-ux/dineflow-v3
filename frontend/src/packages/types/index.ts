@@ -151,6 +151,8 @@ export interface ThemeConfig {
   restaurantName: string;
   logo: string;
   bannerUrl: string;
+  barBannerUrl?: string;
+  hookahBannerUrl?: string;
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;

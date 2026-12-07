@@ -60,9 +60,11 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
   // Input states & local buffers
   const [isSaving, setIsSaving] = useState(false);
   const [showLogoUrlInput, setShowLogoUrlInput] = useState(false);
-  const [showBannerUrlInput, setShowBannerUrlInput] = useState(false);
+  const [activeBannerUrlInput, setActiveBannerUrlInput] = useState<'bannerUrl' | 'barBannerUrl' | 'hookahBannerUrl' | null>(null);
   const [logoUrlText, setLogoUrlText] = useState('');
   const [bannerUrlText, setBannerUrlText] = useState('');
+  const barBannerFileInputRef = useRef<HTMLInputElement>(null);
+  const hookahBannerFileInputRef = useRef<HTMLInputElement>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Storefront operational features
@@ -111,12 +113,15 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
     reader.readAsDataURL(file);
   };
 
-  const handleBannerFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSectionBannerFile = (
+    key: 'bannerUrl' | 'barBannerUrl' | 'hookahBannerUrl',
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     if (!file || !file.type.startsWith('image/')) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      if (ev.target?.result) updateThemeColor('bannerUrl', ev.target.result as string);
+      if (ev.target?.result) updateThemeColor(key, ev.target.result as string);
     };
     reader.readAsDataURL(file);
   };
@@ -445,7 +450,7 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
               type="file"
               ref={bannerFileInputRef}
               accept="image/*"
-              onChange={handleBannerFile}
+              onChange={(e) => handleSectionBannerFile('bannerUrl', e)}
               className="hidden"
             />
 
@@ -536,94 +541,146 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
               </div>
             </div>
 
-            {/* 2. Storefront Cover Banner */}
-            <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-              <label className="block text-xs font-semibold text-slate-300">
-                Customer Storefront Venue Hero Banner
-              </label>
-              <div className="space-y-2.5">
-                <div className="w-full h-32 rounded-2xl bg-[#12151b] border border-white/10 overflow-hidden relative shadow-md">
-                  {theme.bannerUrl ? (
-                    <>
-                      <img src={theme.bannerUrl} alt="Cover Banner" className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                      <div className="absolute bottom-3 left-4 text-xs font-medium text-white/80">
-                        Atmospheric Venue Banner Active
-                      </div>
-                    </>
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-white/30 space-y-1">
-                      <ImageIcon className="w-8 h-8" />
-                      <span className="text-xs text-white/40">Default Luxury Venue Atmosphere Active</span>
+            {/* 2. Section Banners (Restaurant / Food, Bar, Hookah) */}
+            <input
+              ref={barBannerFileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleSectionBannerFile('barBannerUrl', e)}
+            />
+            <input
+              ref={hookahBannerFileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleSectionBannerFile('hookahBannerUrl', e)}
+            />
+
+            {[
+              {
+                key: 'bannerUrl' as const,
+                label: 'Restaurant / Food Section Banner',
+                hint: 'Wide banner displayed on the Food menu tab and main storefront header.',
+                defaultLabel: 'Default Restaurant Atmosphere Active',
+                fileRef: bannerFileInputRef,
+              },
+              ...(hasBar
+                ? [
+                    {
+                      key: 'barBannerUrl' as const,
+                      label: 'Bar & Spirits Section Banner',
+                      hint: 'Displayed at the top when guests switch to the Bar (21+) tab.',
+                      defaultLabel: 'Default Craft Bar Atmosphere Active',
+                      fileRef: barBannerFileInputRef,
+                    },
+                  ]
+                : []),
+              ...(hasHookah
+                ? [
+                    {
+                      key: 'hookahBannerUrl' as const,
+                      label: 'Hookah & Shisha Lounge Banner',
+                      hint: 'Displayed at the top when guests switch to the Hookah (18+) tab.',
+                      defaultLabel: 'Default Hookah Lounge Atmosphere Active',
+                      fileRef: hookahBannerFileInputRef,
+                    },
+                  ]
+                : []),
+            ].map((sec) => {
+              const currentImg = (theme as any)[sec.key] as string | undefined;
+              const isUrlOpen = activeBannerUrlInput === sec.key;
+              return (
+                <div key={sec.key} className="space-y-2 pt-3 border-t border-white/[0.06]">
+                  <label className="block text-xs font-semibold text-slate-300">
+                    {sec.label}
+                  </label>
+                  <div className="space-y-2.5">
+                    <div className="w-full h-28 rounded-2xl bg-[#12151b] border border-white/10 overflow-hidden relative shadow-md">
+                      {currentImg ? (
+                        <>
+                          <img src={currentImg} alt={sec.label} className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                          <div className="absolute bottom-2.5 left-3.5 text-xs font-medium text-white/85">
+                            Custom Banner Active
+                          </div>
+                        </>
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center text-white/30 space-y-1">
+                          <ImageIcon className="w-7 h-7" />
+                          <span className="text-xs text-white/40">{sec.defaultLabel}</span>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-400">
-                    High-res wide banner displayed behind the logo at the top of customer QR menu.
-                  </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-400">{sec.hint}</span>
 
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => bannerFileInputRef.current?.click()}
-                      className="text-xs h-8 px-3 border-white/15 bg-white/[0.04] hover:bg-white/[0.08]"
-                    >
-                      <Upload className="w-3.5 h-3.5 mr-1.5" /> Upload Banner
-                    </Button>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => sec.fileRef.current?.click()}
+                          className="text-xs h-8 px-3 border-white/15 bg-white/[0.04] hover:bg-white/[0.08]"
+                        >
+                          <Upload className="w-3.5 h-3.5 mr-1.5" /> Upload Banner
+                        </Button>
 
-                    <button
-                      type="button"
-                      onClick={() => setShowBannerUrlInput(!showBannerUrlInput)}
-                      className="text-[11px] font-mono text-slate-400 hover:text-white px-2 py-1"
-                    >
-                      {showBannerUrlInput ? 'Hide URL' : 'Paste Image URL'}
-                    </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveBannerUrlInput(isUrlOpen ? null : sec.key);
+                            setBannerUrlText('');
+                          }}
+                          className="text-[11px] font-mono text-slate-400 hover:text-white px-2 py-1"
+                        >
+                          {isUrlOpen ? 'Hide URL' : 'Paste Image URL'}
+                        </button>
 
-                    {theme.bannerUrl && (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => updateThemeColor('bannerUrl', '')}
-                        className="text-xs h-8 px-2.5 text-rose-400 hover:text-rose-300 bg-rose-500/10 border-rose-500/20"
-                        title="Remove Banner"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
+                        {currentImg && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => updateThemeColor(sec.key, '')}
+                            className="text-xs h-8 px-2.5 text-rose-400 hover:text-rose-300 bg-rose-500/10 border-rose-500/20"
+                            title="Remove Banner"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {isUrlOpen && (
+                      <div className="flex items-center gap-2 pt-1">
+                        <input
+                          type="url"
+                          placeholder="https://..."
+                          value={bannerUrlText}
+                          onChange={(e) => setBannerUrlText(e.target.value)}
+                          className="flex-1 px-3 py-1.5 bg-black/40 border border-white/[0.08] rounded-lg text-xs text-white"
+                        />
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            if (bannerUrlText.trim()) {
+                              updateThemeColor(sec.key, bannerUrlText.trim());
+                              setActiveBannerUrlInput(null);
+                              setBannerUrlText('');
+                            }
+                          }}
+                          className="text-xs h-7 px-2.5"
+                        >
+                          Apply
+                        </Button>
+                      </div>
                     )}
                   </div>
                 </div>
-
-                {showBannerUrlInput && (
-                  <div className="flex items-center gap-2 pt-1">
-                    <input
-                      type="url"
-                      placeholder="https://..."
-                      value={bannerUrlText}
-                      onChange={(e) => setBannerUrlText(e.target.value)}
-                      className="flex-1 px-3 py-1.5 bg-black/40 border border-white/[0.08] rounded-lg text-xs text-white"
-                    />
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        if (bannerUrlText.trim()) {
-                          updateThemeColor('bannerUrl', bannerUrlText.trim());
-                          setShowBannerUrlInput(false);
-                          setBannerUrlText('');
-                        }
-                      }}
-                      className="text-xs h-7 px-2.5"
-                    >
-                      Apply
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
+              );
+            })}
           </div>
 
           {/* SECTION 3: Storefront Operational Controls */}
@@ -962,9 +1019,9 @@ export const BrandThemeTerminalOS: React.FC<BrandThemeTerminalOSProps> = ({
                   <img
                     src={
                       previewTab === 'HOOKAH'
-                        ? 'https://images.unsplash.com/photo-1527661591475-527312dd65f5?w=800&auto=format&fit=crop&q=80'
+                        ? theme.hookahBannerUrl || '/images/hookah-demo.webp'
                         : previewTab === 'BAR'
-                        ? 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=800&auto=format&fit=crop&q=80'
+                        ? theme.barBannerUrl || 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=800&auto=format&fit=crop&q=80'
                         : theme.bannerUrl || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&auto=format&fit=crop&q=80'
                     }
                     alt={theme.restaurantName || 'Restaurant'}

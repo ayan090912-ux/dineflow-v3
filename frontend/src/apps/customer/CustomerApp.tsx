@@ -1595,10 +1595,10 @@ export const CustomerApp: React.FC<{ tableNumber?: string; restaurantId?: string
         <img
           src={
             isHookahTheme
-              ? 'https://images.unsplash.com/photo-1527661591475-527312dd65f5?w=1200&auto=format&fit=crop&q=80'
+              ? theme.hookahBannerUrl || '/images/hookah-demo.webp'
               : isBarTheme
-              ? 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=1200&auto=format&fit=crop&q=80'
-              : theme.bannerUrl
+              ? theme.barBannerUrl || 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=1200&auto=format&fit=crop&q=80'
+              : theme.bannerUrl || (theme as any).banner || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&auto=format&fit=crop&q=80'
           }
           alt={theme.restaurantName}
           className="w-full h-full object-cover brightness-[0.65] transition-all duration-700"

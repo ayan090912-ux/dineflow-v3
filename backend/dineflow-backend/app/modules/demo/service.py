@@ -356,6 +356,9 @@ async def reset_demo_restaurant(db: AsyncSession, preset: Optional[str] = "RESTA
         "borderRadius": "lg",
         "currency": "INR (₹)",
         "logo": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=240&auto=format&fit=crop&q=80",
+        "bannerUrl": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&auto=format&fit=crop&q=80",
+        "barBannerUrl": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=1200&auto=format&fit=crop&q=80",
+        "hookahBannerUrl": "/images/hookah-demo.webp",
         "banner": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&auto=format&fit=crop&q=80",
     }
 
