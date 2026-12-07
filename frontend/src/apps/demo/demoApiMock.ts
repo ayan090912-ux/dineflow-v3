@@ -607,6 +607,9 @@ function buildSeedData(preset: DemoPresetType) {
     qrCodeUrl: `${window.location.origin}/demo?preset=${preset}&view=customer&restaurant=${encodeURIComponent(restId)}&table=${encodeURIComponent(num)}`,
   })) as any;
 
+  const barSeedItem = menuItems.find((m: any) => m.targetDestination === 'BAR' || m.station === 'BAR');
+  const hookahSeedItem = menuItems.find((m: any) => m.targetDestination === 'HOOKAH' || m.station === 'HOOKAH');
+
   const orders: Order[] = [
     {
       id: 'ord-demo-101',
@@ -615,10 +618,11 @@ function buildSeedData(preset: DemoPresetType) {
       tableId: 'tbl-3',
       tableNumber: tableLabels[2] || '03',
       status: 'PREPARING',
+      kitchenStatus: 'PREPARING',
       orderType: 'DINE_IN',
       items: [
-        { id: 'oi-1', menuItemId: menuItems[0].id, name: menuItems[0].name, quantity: 1, price: menuItems[0].price, station: 'KITCHEN', status: 'PREPARING' } as any,
-        { id: 'oi-2', menuItemId: menuItems[3]?.id || menuItems[0].id, name: menuItems[3]?.name || menuItems[0].name, quantity: 1, price: menuItems[3]?.price || menuItems[0].price, station: 'KITCHEN', status: 'PREPARING' } as any,
+        { id: 'oi-1', menuItemId: menuItems[0].id, name: menuItems[0].name, quantity: 1, price: menuItems[0].price, station: 'KITCHEN', targetDestination: 'KITCHEN', status: 'PREPARING' } as any,
+        { id: 'oi-2', menuItemId: menuItems[3]?.id || menuItems[0].id, name: menuItems[3]?.name || menuItems[0].name, quantity: 1, price: menuItems[3]?.price || menuItems[0].price, station: 'KITCHEN', targetDestination: 'KITCHEN', status: 'PREPARING' } as any,
       ],
       subtotal: menuItems[0].price + (menuItems[3]?.price || menuItems[0].price),
       tax: Math.round((menuItems[0].price + (menuItems[3]?.price || menuItems[0].price)) * 0.05),
@@ -634,9 +638,10 @@ function buildSeedData(preset: DemoPresetType) {
       tableId: 'tbl-2',
       tableNumber: tableLabels[1] || '02',
       status: 'READY',
+      kitchenStatus: 'READY',
       orderType: 'DINE_IN',
       items: [
-        { id: 'oi-3', menuItemId: menuItems[1].id, name: menuItems[1].name, quantity: 2, price: menuItems[1].price, station: 'KITCHEN', status: 'READY' } as any,
+        { id: 'oi-3', menuItemId: menuItems[1].id, name: menuItems[1].name, quantity: 2, price: menuItems[1].price, station: 'KITCHEN', targetDestination: 'KITCHEN', status: 'READY' } as any,
       ],
       subtotal: menuItems[1].price * 2,
       tax: Math.round(menuItems[1].price * 2 * 0.05),
@@ -645,24 +650,82 @@ function buildSeedData(preset: DemoPresetType) {
       createdAt: now,
       updatedAt: now,
     } as any,
-    {
-      id: 'ord-demo-103',
-      orderNumber: 'ORD-1042',
-      restaurantId: restId,
-      tableId: 'tbl-5',
-      tableNumber: tableLabels[4] || '05',
-      status: 'PREPARING',
-      orderType: 'DINE_IN',
-      items: [
-        { id: 'oi-4', menuItemId: menuItems[menuItems.length - 2].id, name: menuItems[menuItems.length - 2].name, quantity: 2, price: menuItems[menuItems.length - 2].price, station: 'BAR', status: 'PREPARING' } as any,
-      ],
-      subtotal: menuItems[menuItems.length - 2].price * 2,
-      tax: Math.round(menuItems[menuItems.length - 2].price * 2 * 0.05),
-      total: Math.round(menuItems[menuItems.length - 2].price * 2 * 1.05),
-      paymentStatus: 'PENDING',
-      createdAt: now,
-      updatedAt: now,
-    } as any,
+    ...(barSeedItem
+      ? [
+          {
+            id: 'ord-demo-103',
+            orderNumber: 'ORD-1042',
+            restaurantId: restId,
+            tableId: 'tbl-5',
+            tableNumber: tableLabels[4] || '05',
+            status: 'PENDING',
+            barStatus: 'PENDING',
+            orderType: 'DINE_IN',
+            items: [
+              { id: 'oi-4', menuItemId: barSeedItem.id, name: barSeedItem.name, quantity: 2, price: barSeedItem.price, station: 'BAR', targetDestination: 'BAR', isAlcoholic: true, status: 'PENDING' } as any,
+            ],
+            subtotal: barSeedItem.price * 2,
+            tax: Math.round(barSeedItem.price * 2 * 0.05),
+            total: Math.round(barSeedItem.price * 2 * 1.05),
+            paymentStatus: 'PENDING',
+            createdAt: now,
+            updatedAt: now,
+          } as any,
+        ]
+      : []),
+    ...(hookahSeedItem
+      ? [
+          {
+            id: 'ord-demo-104',
+            orderNumber: 'ORD-1043',
+            restaurantId: restId,
+            tableId: 'tbl-1',
+            tableNumber: tableLabels[0] || '01',
+            status: 'PENDING',
+            hookahStatus: 'PENDING',
+            orderType: 'DINE_IN',
+            items: [
+              { id: 'oi-5', menuItemId: hookahSeedItem.id, name: hookahSeedItem.name, quantity: 1, price: hookahSeedItem.price, station: 'HOOKAH', targetDestination: 'HOOKAH', status: 'PENDING' } as any,
+            ],
+            subtotal: hookahSeedItem.price,
+            tax: Math.round(hookahSeedItem.price * 0.05),
+            total: Math.round(hookahSeedItem.price * 1.05),
+            paymentStatus: 'PENDING',
+            createdAt: now,
+            updatedAt: now,
+          } as any,
+        ]
+      : []),
+    ...(preset !== 'FOOD_CART'
+      ? [
+          {
+            id: 'ord-demo-105',
+            orderNumber: 'ORD-1044',
+            restaurantId: restId,
+            tableId: 'tbl-delivery',
+            tableNumber: 'DELIVERY',
+            status: 'PENDING_DELIVERY',
+            deliveryStatus: 'PENDING_DELIVERY',
+            orderType: 'DELIVERY',
+            customerName: 'Arjun Mehta',
+            deliveryMeta: {
+              address: '14 Pali Hill, Bandra West, Mumbai',
+              phone: '+91 98201 11223',
+              distanceKm: 3.2,
+              deliveryFee: 45,
+            },
+            items: [
+              { id: 'oi-6', menuItemId: menuItems[0].id, name: menuItems[0].name, quantity: 2, price: menuItems[0].price, station: 'KITCHEN', targetDestination: 'KITCHEN', status: 'PENDING' } as any,
+            ],
+            subtotal: menuItems[0].price * 2,
+            tax: Math.round(menuItems[0].price * 2 * 0.05),
+            total: Math.round(menuItems[0].price * 2 * 1.05) + 45,
+            paymentStatus: 'PENDING',
+            createdAt: now,
+            updatedAt: now,
+          } as any,
+        ]
+      : []),
   ];
 
   const employees: Employee[] = [
@@ -874,6 +937,11 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
 
     const u = new URL(urlStr, window.location.origin);
     const p = u.pathname;
+    syncDemoStateFromStorage(preset);
+    if (api.restaurants[0]) {
+      Object.assign(seed.restaurant, api.restaurants[0]);
+      api.restaurants[0] = seed.restaurant;
+    }
 
     if (p.includes('/auth/me')) return jsonResp(seed.ownerUser);
     if (p.includes('/restaurants/public/resolve')) return jsonResp(seed.restaurant);
@@ -1002,31 +1070,116 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
 
     // Orders
     if (p.includes('/orders')) {
-      if (method === 'POST') {
+      const parts = p.split('/').filter(Boolean);
+      const lastSeg = parts[parts.length - 1];
+      const prevSeg = parts[parts.length - 2];
+
+      const updateOrderById = (orderId: string, patchFn: (o: any) => any) => {
+        let updatedOrder: any = null;
+        api.orders = api.orders.map((o) => {
+          if (o.id === orderId) {
+            updatedOrder = { ...o, ...patchFn(o), updatedAt: new Date().toISOString() };
+            return updatedOrder;
+          }
+          return o;
+        });
+        saveDemoState(preset);
+        return updatedOrder || {};
+      };
+
+      if (method === 'POST' && ['request-waiter', 'collect', 'deliver', 'dispatch-kitchen', 'reject-delivery'].includes(lastSeg)) {
+        const orderId = decodeURIComponent(prevSeg);
+        const updated = updateOrderById(orderId, (o) => {
+          if (lastSeg === 'request-waiter') {
+            return { waiterRequested: true };
+          }
+          if (lastSeg === 'collect') {
+            const st = (body?.station || '').toUpperCase();
+            if (st === 'BAR') return { barStatus: 'COLLECTED', status: o.status === 'READY' ? 'COLLECTED' : o.status };
+            if (st === 'HOOKAH') return { hookahStatus: 'COLLECTED', status: o.status === 'READY' ? 'COLLECTED' : o.status };
+            if (st === 'KITCHEN') return { kitchenStatus: 'COLLECTED', status: o.status === 'READY' ? 'COLLECTED' : o.status };
+            return { status: 'COLLECTED', collectedAt: new Date().toISOString() };
+          }
+          if (lastSeg === 'deliver') {
+            return { status: 'DELIVERED', deliveryStatus: 'DELIVERED', deliveredAt: new Date().toISOString() };
+          }
+          if (lastSeg === 'dispatch-kitchen') {
+            return { status: 'PREPARING', kitchenStatus: 'PREPARING', deliveryStatus: 'PREPARING' };
+          }
+          if (lastSeg === 'reject-delivery') {
+            return { status: 'CANCELLED', deliveryStatus: 'REJECTED' };
+          }
+          return {};
+        });
+        realtimeBus.emit('order_status_updated', {
+          restaurantId: seed.restaurant.id,
+          orderId,
+          status: updated.status,
+          data: updated,
+        });
+        return jsonResp(updated);
+      }
+
+      if (method === 'POST' && (lastSeg === 'orders' || p.endsWith('/orders') || p.endsWith('/orders/'))) {
+        const rawItems = Array.isArray(body.items) ? body.items : [];
+        const hasKitchen = rawItems.some((i: any) => !i.targetDestination || i.targetDestination === 'KITCHEN');
+        const hasBar = rawItems.some((i: any) => i.targetDestination === 'BAR' || i.station === 'BAR' || i.isAlcoholic);
+        const hasHookah = rawItems.some((i: any) => i.targetDestination === 'HOOKAH' || i.station === 'HOOKAH');
         const created: any = {
           id: `ord-${Date.now()}`,
           orderNumber: `ORD-${1042 + api.orders.length}`,
           restaurantId: seed.restaurant.id,
-          status: 'NEW',
+          status: body.status || 'PENDING',
+          kitchenStatus: body.kitchenStatus || (hasKitchen ? (body.status || 'PENDING') : undefined),
+          barStatus: body.barStatus || (hasBar ? (body.status || 'PENDING') : undefined),
+          hookahStatus: body.hookahStatus || (hasHookah ? (body.status || 'PENDING') : undefined),
           paymentStatus: 'PENDING',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           ...body,
         };
         api.orders.unshift(created);
+        if (created.tableNumber && created.tableNumber !== 'DELIVERY') {
+          api.tables = api.tables.map((t: any) =>
+            String(t.tableNumber) === String(created.tableNumber) || t.id === created.tableId
+              ? { ...t, status: 'OCCUPIED', isOccupied: true }
+              : t
+          );
+        }
         saveDemoState(preset);
         realtimeBus.emit('order_created', { restaurantId: seed.restaurant.id, orderId: created.id, tableNumber: created.tableNumber, data: created });
         return jsonResp(created, 201);
       }
+
       if (method === 'PATCH' || method === 'PUT') {
-        const parts = p.split('/');
-        const id = parts[parts.length - 1] === 'status' ? parts[parts.length - 2] : parts[parts.length - 1];
-        api.orders = api.orders.map((o) => (o.id === id ? { ...o, ...body, updatedAt: new Date().toISOString() } : o));
-        saveDemoState(preset);
-        const updated = api.orders.find((o) => o.id === id) || {};
-        realtimeBus.emit('order_status_updated', { restaurantId: seed.restaurant.id, orderId: id, status: (updated as any).status, data: updated });
-        if ((updated as any).status === 'READY') {
-          realtimeBus.emit('order_ready', { restaurantId: seed.restaurant.id, orderId: id, tableNumber: (updated as any).tableNumber, data: updated });
+        const isSubAction = ['status', 'eta', 'delivery-location'].includes(lastSeg);
+        const id = decodeURIComponent(isSubAction ? prevSeg : lastSeg);
+        const updated = updateOrderById(id, (o) => {
+          const patch: any = { ...body };
+          if (lastSeg === 'eta') {
+            const mins = Number(body.estimatedPrepTimeMinutes || body.minutes || 15);
+            patch.estimatedPrepTimeMinutes = mins;
+            patch.etaTargetTimestamp = body.etaTargetTimestamp || new Date(Date.now() + mins * 60000).toISOString();
+            patch.status = 'PREPARING';
+            patch.kitchenStatus = 'PREPARING';
+          }
+          const station = (body.station || '').toUpperCase();
+          if (station === 'BAR' && body.status) patch.barStatus = body.status;
+          if (station === 'HOOKAH' && body.status) patch.hookahStatus = body.status;
+          if (station === 'KITCHEN' && body.status) patch.kitchenStatus = body.status;
+          return patch;
+        });
+        if (lastSeg === 'eta') {
+          realtimeBus.emit('ETAUpdated', {
+            restaurantId: seed.restaurant.id,
+            orderId: id,
+            estimatedPrepTimeMinutes: updated.estimatedPrepTimeMinutes,
+            etaTargetTimestamp: updated.etaTargetTimestamp,
+          });
+        }
+        realtimeBus.emit('order_status_updated', { restaurantId: seed.restaurant.id, orderId: id, status: updated.status, data: updated });
+        if (updated.status === 'READY' || updated.barStatus === 'READY' || updated.hookahStatus === 'READY' || updated.kitchenStatus === 'READY') {
+          realtimeBus.emit('order_ready', { restaurantId: seed.restaurant.id, orderId: id, tableNumber: updated.tableNumber, data: updated });
         }
         return jsonResp(updated);
       }
