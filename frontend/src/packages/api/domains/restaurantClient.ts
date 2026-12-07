@@ -751,6 +751,7 @@ export class RestaurantClient {
           email: updates.email,
           taxPercentage: updates.taxPercentage,
           theme: updates.theme,
+          billingSettingsJson: (updates as any).billingSettingsJson,
           currency: updates.currency,
           lifecycleStatus: updates.lifecycleStatus,
         }),

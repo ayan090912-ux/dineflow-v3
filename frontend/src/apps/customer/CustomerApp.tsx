@@ -58,31 +58,18 @@ import { realtimeBus } from '../../packages/api/realtime';
 import { matchTableNumber, formatStandardTableNumber } from '../../packages/utils/tableUtils';
 import { getTenantFromHostname } from '../../packages/utils/tenantResolver';
 import { reverseGeocode } from '../../packages/utils/addressGeocoding';
+import {
+  HookahOption,
+  DEFAULT_HOOKAH_BASE_OPTIONS,
+  DEFAULT_HOOKAH_HEAD_OPTIONS,
+  DEFAULT_HOOKAH_EXTRA_OPTIONS,
+  resolveHookahCustomization,
+} from '../../packages/utils/hookahConfig';
 
-export interface HookahOption {
-  id: string;
-  name: string;
-  price: number;
-  description?: string;
-}
-
-export const HOOKAH_BASE_OPTIONS: HookahOption[] = [
-  { id: 'regular-water', name: 'Regular Water Base', price: 0, description: 'Chilled mineral water' },
-  { id: 'ice-base', name: 'Ice Base', price: 100, description: 'Double crushed ice for ultra smooth cool smoke' },
-  { id: 'redbull-base', name: 'Red Bull Energy Base', price: 250, description: 'Energizing sweet fruity carbonation' },
-  { id: 'milk-base', name: 'Milk & Crushed Ice', price: 150, description: 'Creamy thick velvet clouds' },
-];
-
-export const HOOKAH_CHILLIM_OPTIONS: HookahOption[] = [
-  { id: 'clay-head', name: 'Classic Clay Head', price: 0, description: 'Traditional clay for pure authentic heat' },
-  { id: 'silicone-head', name: 'Ceramic Silicone Head', price: 100, description: 'Even heat distribution & longer session' },
-];
-
-export const HOOKAH_EXTRA_ADDONS: HookahOption[] = [
-  { id: 'disposable-pipe', name: 'Disposable Hygienic Pipe', price: 50, description: 'Individually sealed sterile pipe' },
-  { id: 'extra-coal', name: 'Extra Coconut Coal', price: 50, description: 'Organic slow-burn coconut cubes' },
-  { id: 'ice-tip-hose', name: 'Ice Tip Freezing Hose', price: 100, description: 'Sub-zero frozen mouthpiece tip' },
-];
+export type { HookahOption };
+export const HOOKAH_BASE_OPTIONS = DEFAULT_HOOKAH_BASE_OPTIONS;
+export const HOOKAH_CHILLIM_OPTIONS = DEFAULT_HOOKAH_HEAD_OPTIONS;
+export const HOOKAH_EXTRA_ADDONS = DEFAULT_HOOKAH_EXTRA_OPTIONS;
 
 export const isHookahProduct = (item: any): boolean => {
   if (!item) return false;
@@ -2389,142 +2376,163 @@ export const CustomerApp: React.FC<{ tableNumber?: string; restaurantId?: string
             <p className={`leading-relaxed text-xs ${isWeddingCelebration ? 'text-[#6E5B45]' : 'text-white/60'}`}>{selectedItem.description}</p>
 
             {/* Hookah Customization & Add-ons Configuration */}
-            {isHookahProduct(selectedItem) && (
-              <div className="space-y-4 pt-1 border-t border-white/[0.08]">
-                {/* 1. Base Upgrade */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-white/90 text-xs flex items-center gap-1.5">
-                      <span>🧊</span> Hookah Base
-                    </span>
-                    <span className="text-[10px] text-amber-400 font-mono">Select Base</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {HOOKAH_BASE_OPTIONS.map((base) => {
-                      const isSelected = selectedHookahBase.id === base.id;
-                      return (
-                        <button
-                          key={base.id}
-                          type="button"
-                          onClick={() => setSelectedHookahBase(base)}
-                          className={`p-2.5 rounded-xl border text-left transition-all flex items-start justify-between gap-2 ${
-                            isSelected
-                              ? 'bg-amber-500/20 border-amber-400 text-white'
-                              : 'bg-white/[0.04] border-white/10 text-white/70 hover:bg-white/[0.08] hover:border-white/20'
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
-                                isSelected ? 'border-amber-400 bg-amber-400' : 'border-white/30'
-                              }`}>
-                                {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-black" />}
-                              </span>
-                              <span className="text-xs font-bold text-white truncate">{base.name}</span>
-                            </div>
-                            {base.description && (
-                              <p className="text-[10px] text-white/50 mt-1 pl-5 line-clamp-1">{base.description}</p>
-                            )}
-                          </div>
-                          <span className="text-[11px] font-mono font-bold text-amber-300 shrink-0">
-                            {base.price > 0 ? `+${formatPrice(base.price)}` : 'FREE'}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 2. Chillim / Head Selection */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-white/90 text-xs flex items-center gap-1.5">
-                      <span>🏺</span> Head / Chillim Type
-                    </span>
-                    <span className="text-[10px] text-amber-400 font-mono">Select Head</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {HOOKAH_CHILLIM_OPTIONS.map((chillim) => {
-                      const isSelected = selectedHookahChillim.id === chillim.id;
-                      return (
-                        <button
-                          key={chillim.id}
-                          type="button"
-                          onClick={() => setSelectedHookahChillim(chillim)}
-                          className={`p-2.5 rounded-xl border text-left transition-all flex items-start justify-between gap-1.5 ${
-                            isSelected
-                              ? 'bg-amber-500/20 border-amber-400 text-white'
-                              : 'bg-white/[0.04] border-white/10 text-white/70 hover:bg-white/[0.08]'
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
-                                isSelected ? 'border-amber-400 bg-amber-400' : 'border-white/30'
-                              }`}>
-                                {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-black" />}
-                              </span>
-                              <span className="text-xs font-bold text-white truncate">{chillim.name}</span>
-                            </div>
-                          </div>
-                          <span className="text-[11px] font-mono font-bold text-amber-300 shrink-0">
-                            {chillim.price > 0 ? `+${formatPrice(chillim.price)}` : 'FREE'}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 3. Extra Add-ons & Accessories (Multi-Select) */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-white/90 text-xs flex items-center gap-1.5">
-                      <span>✨</span> Accessories &amp; Extras
-                    </span>
-                    <span className="text-[10px] text-white/40 font-mono">Optional</span>
-                  </div>
-                  <div className="space-y-1.5">
-                    {HOOKAH_EXTRA_ADDONS.map((addon) => {
-                      const isChecked = selectedHookahAddOns.some((a) => a.id === addon.id);
-                      return (
-                        <button
-                          key={addon.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedHookahAddOns((prev) =>
-                              isChecked ? prev.filter((a) => a.id !== addon.id) : [...prev, addon]
-                            );
-                          }}
-                          className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
-                            isChecked
-                              ? 'bg-amber-500/15 border-amber-400/80 text-white shadow-sm'
-                              : 'bg-white/[0.03] border-white/10 text-white/70 hover:bg-white/[0.06]'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${
-                              isChecked ? 'bg-amber-500 border-amber-400 text-black' : 'border-white/30'
-                            }`}>
-                              {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
-                            </div>
-                            <div className="min-w-0">
-                              <span className="text-xs font-medium text-white block truncate">{addon.name}</span>
-                              {addon.description && (
-                                <span className="text-[10px] text-white/40 block truncate">{addon.description}</span>
+            {isHookahProduct(selectedItem) && (() => {
+              const hookahCfg = resolveHookahCustomization(currentRestaurant);
+              return (
+                <div className="space-y-5 pt-3 border-t border-white/[0.08]">
+                  {/* 1. Base Upgrade */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-white text-xs flex items-center gap-2 tracking-tight">
+                        <span className="w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-400/25 flex items-center justify-center">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                        </span>
+                        Hookah Base
+                      </span>
+                      <span className="text-[10px] text-amber-300/80 font-mono uppercase tracking-wider">Required · 1</span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2">
+                      {hookahCfg.bases.map((base) => {
+                        const isSelected = selectedHookahBase.id === base.id;
+                        return (
+                          <button
+                            key={base.id}
+                            type="button"
+                            onClick={() => setSelectedHookahBase(base)}
+                            className={`w-full p-3 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 backdrop-blur-xl ${
+                              isSelected
+                                ? 'bg-amber-500/15 border-amber-400/70 text-white shadow-[0_8px_24px_rgba(245,158,11,0.12),inset_0_1px_0_rgba(255,255,255,0.12)]'
+                                : 'bg-white/[0.035] border-white/[0.1] text-white/75 hover:bg-white/[0.07] hover:border-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2.5">
+                                <span className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                                  isSelected ? 'border-amber-400 bg-amber-400' : 'border-white/30 bg-white/[0.03]'
+                                }`}>
+                                  {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-black" />}
+                                </span>
+                                <span className="text-[13px] font-semibold text-white">{base.name}</span>
+                              </div>
+                              {base.description && (
+                                <p className="text-[11px] text-white/50 mt-1 pl-6.5 leading-snug">{base.description}</p>
                               )}
                             </div>
-                          </div>
-                          <span className="text-xs font-mono font-bold text-amber-300 shrink-0">
-                            +{formatPrice(addon.price)}
-                          </span>
-                        </button>
-                      );
-                    })}
+                            <span className={`text-xs font-mono font-semibold shrink-0 px-2 py-0.5 rounded-lg ${
+                              base.price > 0 ? 'text-amber-300 bg-amber-500/10' : 'text-emerald-300 bg-emerald-500/10'
+                            }`}>
+                              {base.price > 0 ? `+${formatPrice(base.price)}` : 'FREE'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
+
+                  {/* 2. Head / Chillum Selection */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-white text-xs flex items-center gap-2 tracking-tight">
+                        <span className="w-6 h-6 rounded-lg bg-orange-500/15 border border-orange-400/25 flex items-center justify-center">
+                          <Flame className="w-3.5 h-3.5 text-orange-300" />
+                        </span>
+                        Head / Chillum Type
+                      </span>
+                      <span className="text-[10px] text-amber-300/80 font-mono uppercase tracking-wider">Required · 1</span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2">
+                      {hookahCfg.heads.map((chillim) => {
+                        const isSelected = selectedHookahChillim.id === chillim.id;
+                        return (
+                          <button
+                            key={chillim.id}
+                            type="button"
+                            onClick={() => setSelectedHookahChillim(chillim)}
+                            className={`w-full p-3 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 backdrop-blur-xl ${
+                              isSelected
+                                ? 'bg-amber-500/15 border-amber-400/70 text-white shadow-[0_8px_24px_rgba(245,158,11,0.12),inset_0_1px_0_rgba(255,255,255,0.12)]'
+                                : 'bg-white/[0.035] border-white/[0.1] text-white/75 hover:bg-white/[0.07] hover:border-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2.5">
+                                <span className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                                  isSelected ? 'border-amber-400 bg-amber-400' : 'border-white/30 bg-white/[0.03]'
+                                }`}>
+                                  {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-black" />}
+                                </span>
+                                <span className="text-[13px] font-semibold text-white">{chillim.name}</span>
+                              </div>
+                              {chillim.description && (
+                                <p className="text-[11px] text-white/50 mt-1 pl-6.5 leading-snug">{chillim.description}</p>
+                              )}
+                            </div>
+                            <span className={`text-xs font-mono font-semibold shrink-0 px-2 py-0.5 rounded-lg ${
+                              chillim.price > 0 ? 'text-amber-300 bg-amber-500/10' : 'text-emerald-300 bg-emerald-500/10'
+                            }`}>
+                              {chillim.price > 0 ? `+${formatPrice(chillim.price)}` : 'FREE'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 3. Extra Add-ons & Accessories (Multi-Select) */}
+                  {hookahCfg.extras.length > 0 && (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-white text-xs flex items-center gap-2 tracking-tight">
+                          <span className="w-6 h-6 rounded-lg bg-white/[0.07] border border-white/[0.12] flex items-center justify-center">
+                            <Plus className="w-3.5 h-3.5 text-white/80" />
+                          </span>
+                          Accessories &amp; Extras
+                        </span>
+                        <span className="text-[10px] text-white/45 font-mono uppercase tracking-wider">Optional</span>
+                      </div>
+                      <div className="space-y-2">
+                        {hookahCfg.extras.map((addon) => {
+                          const isChecked = selectedHookahAddOns.some((a) => a.id === addon.id);
+                          return (
+                            <button
+                              key={addon.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedHookahAddOns((prev) =>
+                                  isChecked ? prev.filter((a) => a.id !== addon.id) : [...prev, addon]
+                                );
+                              }}
+                              className={`w-full p-3 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 backdrop-blur-xl ${
+                                isChecked
+                                  ? 'bg-amber-500/15 border-amber-400/70 text-white shadow-[0_8px_24px_rgba(245,158,11,0.12),inset_0_1px_0_rgba(255,255,255,0.12)]'
+                                  : 'bg-white/[0.035] border-white/[0.1] text-white/75 hover:bg-white/[0.07] hover:border-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                                  isChecked ? 'border-amber-400 bg-amber-400 text-black' : 'border-white/30 bg-white/[0.03]'
+                                }`}>
+                                  {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="text-[13px] font-semibold text-white">{addon.name}</p>
+                                  {addon.description && (
+                                    <p className="text-[11px] text-white/50 mt-0.5 leading-snug">{addon.description}</p>
+                                  )}
+                                </div>
+                              </div>
+                              <span className="text-xs font-mono font-semibold text-amber-300 shrink-0 px-2 py-0.5 rounded-lg bg-amber-500/10">
+                                +{formatPrice(addon.price)}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {selectedItem.servingOptions && selectedItem.servingOptions.length > 0 && (
               <div className="space-y-1.5">

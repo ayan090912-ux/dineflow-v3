@@ -103,6 +103,7 @@ import { calculateAuthoritativeSessionBill } from '../../packages/utils/billingU
 import { matchTableNumber, formatStandardTableNumber } from '../../packages/utils/tableUtils';
 import { TaxManagement } from './TaxManagement';
 import { OwnerBillingSettings } from './OwnerBillingSettings';
+import { HookahCustomizationConfig, HookahOption, DEFAULT_HOOKAH_CUSTOMIZATION, resolveHookahCustomization } from '../../packages/utils/hookahConfig';
 import { ThermalPrinterSettings } from './ThermalPrinterSettings';
 import { WorkspaceSettingsTab } from './WorkspaceSettingsTab';
 import { DayManagementView } from './DayManagementView';
@@ -666,6 +667,11 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
   const isBarEnabled = currentRestaurant?.hasBar === true || currentRestaurant?.businessType === 'BAR';
   const isHookahEnabled = currentRestaurant?.hasHookah !== false && isModuleEnabled(currentRestaurant, 'hookah');
   const activeCatalogMode = (menuCatalogMode === 'HOOKAH' && isHookahEnabled) ? 'HOOKAH' : (menuCatalogMode === 'BAR' && isBarEnabled) ? 'BAR' : 'FOOD';
+
+  // Hookah Customization Config Modal State
+  const [isHookahConfigModalOpen, setIsHookahConfigModalOpen] = useState(false);
+  const [hookahConfigDraft, setHookahConfigDraft] = useState<HookahCustomizationConfig>(() => resolveHookahCustomization(currentRestaurant));
+  const [isSavingHookahConfig, setIsSavingHookahConfig] = useState(false);
 
   const filteredMenuItems = menuItems.filter((item) => {
     const isHookahItem = item.targetDestination === 'HOOKAH' || getFulfillmentStation(item) === 'HOOKAH';
@@ -2521,7 +2527,9 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 text-xs font-semibold px-3.5 py-2 transition-colors"
                     >
-                      <PhoneCall className="w-3.5 h-3.5 text-emerald-400" />
+                      <svg viewBox="0 0 32 32" className="w-4 h-4 fill-[#25D366] shrink-0" aria-hidden="true">
+                        <path d="M16.01 3.2c-7.06 0-12.8 5.73-12.8 12.8 0 2.26.59 4.46 1.71 6.4L3.1 28.8l6.58-1.72a12.76 12.76 0 0 0 6.33 1.68h.01c7.06 0 12.8-5.73 12.8-12.8 0-3.42-1.33-6.63-3.75-9.05A12.71 12.71 0 0 0 16.01 3.2zm7.46 18.21c-.31.88-1.82 1.68-2.54 1.78-.65.1-1.47.14-2.37-.15-.55-.18-1.25-.41-2.15-.8-3.79-1.64-6.26-5.45-6.45-5.71-.19-.25-1.54-2.05-1.54-3.91 0-1.86.97-2.77 1.32-3.15.34-.38.75-.48 1-.48h.72c.23 0 .54-.09.85.65.31.75 1.07 2.61 1.16 2.8.1.19.16.41.03.66-.13.25-.19.41-.38.63-.19.22-.4.49-.57.66-.19.19-.38.4-.16.78.22.38.97 1.6 2.08 2.59 1.43 1.28 2.64 1.68 3.02 1.87.38.19.6.16.82-.1.22-.25.94-1.1 1.19-1.48.25-.38.5-.31.85-.19.34.13 2.2 1.04 2.58 1.23.38.19.63.28.72.44.09.16.09.91-.22 1.79z" />
+                      </svg>
                       <span>WhatsApp Help</span>
                     </a>
                   )}
@@ -3826,6 +3834,19 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
                   >
                     <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Import Drinks</span>
+                  </button>
+                )}
+
+                {isHookahEnabled && activeCatalogMode === 'HOOKAH' && (
+                  <button
+                    onClick={() => {
+                      setHookahConfigDraft(resolveHookahCustomization(currentRestaurant));
+                      setIsHookahConfigModalOpen(true);
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 hover:text-amber-200 border border-amber-500/25 hover:border-amber-500/40 transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Flame className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Customize Bases & Extras</span>
                   </button>
                 )}
 
@@ -5529,6 +5550,180 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
             capacity={selectedTableQR.capacity}
           />
         )}
+      </Modal>
+
+      {/* Hookah Customization Options Modal */}
+      <Modal
+        isOpen={isHookahConfigModalOpen}
+        onClose={() => setIsHookahConfigModalOpen(false)}
+        title="Customize Hookah Bases, Heads & Extras"
+        maxWidth="2xl"
+      >
+        <div className="space-y-6 max-h-[75vh] overflow-y-auto pr-1">
+          <p className="text-xs text-slate-400">
+            Configure the Hookah Base, Head / Chillum Type, and Accessories & Extras shown to customers when ordering hookah.
+          </p>
+
+          {(
+            [
+              { key: 'bases', label: 'Hookah Base', addLabel: 'Add Base', placeholder: 'e.g. Red Bull Energy Base' },
+              { key: 'heads', label: 'Head / Chillum Type', addLabel: 'Add Head', placeholder: 'e.g. Ceramic Silicone Head' },
+              { key: 'extras', label: 'Accessories & Extras', addLabel: 'Add Extra', placeholder: 'e.g. Ice Tip Freezing Hose' },
+            ] as const
+          ).map(({ key, label, addLabel, placeholder }) => {
+            const list = hookahConfigDraft[key] || [];
+            const updateItem = (idx: number, patch: Partial<HookahOption>) => {
+              setHookahConfigDraft((prev) => ({
+                ...prev,
+                [key]: prev[key].map((opt, i) => (i === idx ? { ...opt, ...patch } : opt)),
+              }));
+            };
+            const removeItem = (idx: number) => {
+              setHookahConfigDraft((prev) => ({
+                ...prev,
+                [key]: prev[key].filter((_, i) => i !== idx),
+              }));
+            };
+            const addItem = () => {
+              const newOpt: HookahOption = {
+                id: `${key}-${Date.now()}`,
+                name: '',
+                price: 0,
+                description: '',
+              };
+              setHookahConfigDraft((prev) => ({
+                ...prev,
+                [key]: [...(prev[key] || []), newOpt],
+              }));
+            };
+
+            return (
+              <div key={key} className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-semibold text-white">{label}</h4>
+                  <button
+                    type="button"
+                    onClick={addItem}
+                    className="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{addLabel}</span>
+                  </button>
+                </div>
+
+                {list.length === 0 ? (
+                  <p className="text-xs text-slate-500 italic">No options configured.</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {list.map((opt, idx) => (
+                      <div
+                        key={opt.id || idx}
+                        className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start p-2.5 rounded-lg bg-black/30 border border-white/[0.06]"
+                      >
+                        <div className="sm:col-span-5">
+                          <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Name</label>
+                          <input
+                            type="text"
+                            value={opt.name}
+                            placeholder={placeholder}
+                            onChange={(e) => updateItem(idx, { name: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50"
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Price ({getCurrencySymbol(currentRestaurant?.currency)})</label>
+                          <input
+                            type="number"
+                            min={0}
+                            step="1"
+                            value={opt.price}
+                            onChange={(e) => updateItem(idx, { price: Math.max(0, Number(e.target.value) || 0) })}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50"
+                          />
+                        </div>
+                        <div className="sm:col-span-4">
+                          <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Description</label>
+                          <input
+                            type="text"
+                            value={opt.description || ''}
+                            placeholder="Short description"
+                            onChange={(e) => updateItem(idx, { description: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50"
+                          />
+                        </div>
+                        <div className="sm:col-span-1 flex sm:justify-end sm:pt-5">
+                          <button
+                            type="button"
+                            onClick={() => removeItem(idx)}
+                            title="Remove option"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          <div className="flex items-center justify-between pt-2 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() => setHookahConfigDraft(DEFAULT_HOOKAH_CUSTOMIZATION)}
+              className="px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
+            >
+              Reset to Defaults
+            </button>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" onClick={() => setIsHookahConfigModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                disabled={isSavingHookahConfig}
+                onClick={async () => {
+                  if (!currentRestaurant?.id) return;
+                  const sanitized: HookahCustomizationConfig = {
+                    bases: (hookahConfigDraft.bases || []).filter((o) => o.name.trim()),
+                    heads: (hookahConfigDraft.heads || []).filter((o) => o.name.trim()),
+                    extras: (hookahConfigDraft.extras || []).filter((o) => o.name.trim()),
+                  };
+                  setIsSavingHookahConfig(true);
+                  try {
+                    const nextBilling = {
+                      ...(currentRestaurant.billingSettingsJson || currentRestaurant.billing_settings_json || {}),
+                      hookahCustomization: sanitized,
+                    };
+                    const nextTheme = {
+                      ...(currentRestaurant.theme || {}),
+                      hookahCustomization: sanitized,
+                    };
+                    await api.updateRestaurantDetails(currentRestaurant.id, {
+                      billingSettingsJson: nextBilling,
+                      theme: nextTheme,
+                    } as any);
+                    setCurrentRestaurant((prev: any) =>
+                      prev
+                        ? { ...prev, billingSettingsJson: nextBilling, billing_settings_json: nextBilling, theme: nextTheme }
+                        : prev
+                    );
+                    addToast('Hookah customization options saved', 'success');
+                    setIsHookahConfigModalOpen(false);
+                  } catch (err: any) {
+                    addToast(err?.message || 'Failed to save hookah options', 'error');
+                  } finally {
+                    setIsSavingHookahConfig(false);
+                  }
+                }}
+              >
+                {isSavingHookahConfig ? 'Saving...' : 'Save Options'}
+              </Button>
+            </div>
+          </div>
+        </div>
       </Modal>
 
       {/* Add Menu Item Modal */}

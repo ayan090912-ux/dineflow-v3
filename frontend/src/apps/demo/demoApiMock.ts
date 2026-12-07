@@ -746,6 +746,7 @@ function saveDemoState(preset: DemoPresetType) {
         inventory: api.inventory,
         customerRequests: api.customerRequests,
         bills: api.bills,
+        restaurant: api.restaurants[0],
       })
     );
   } catch {
@@ -767,6 +768,9 @@ export function syncDemoStateFromStorage(preset: DemoPresetType): boolean {
     if (Array.isArray(parsed.inventory)) api.inventory = parsed.inventory;
     if (Array.isArray(parsed.customerRequests)) api.customerRequests = parsed.customerRequests;
     if (Array.isArray(parsed.bills)) api.bills = parsed.bills;
+    if (parsed.restaurant && typeof parsed.restaurant === 'object') {
+      api.restaurants = [parsed.restaurant];
+    }
     return true;
   } catch {
     return false;
@@ -799,6 +803,10 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
   }
   if (!forceReset) {
     syncDemoStateFromStorage(preset);
+    if (api.restaurants[0]) {
+      Object.assign(seed.restaurant, api.restaurants[0]);
+      api.restaurants[0] = seed.restaurant;
+    }
   }
   if (typeof window !== 'undefined' && preset !== 'FOOD_CART') {
     const urlTable = new URLSearchParams(window.location.search).get('table');
@@ -872,6 +880,21 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
       });
     }
     if (p.match(/\/restaurants\/[^/]+$/) || p.endsWith('/restaurants')) {
+      if ((method === 'PATCH' || method === 'PUT') && body && typeof body === 'object') {
+        const mergedBilling =
+          body.billingSettingsJson || body.billing_settings_json
+            ? {
+                ...(seed.restaurant.billingSettingsJson || {}),
+                ...(body.billingSettingsJson || body.billing_settings_json || {}),
+              }
+            : seed.restaurant.billingSettingsJson;
+        Object.assign(seed.restaurant, body, mergedBilling ? { billingSettingsJson: mergedBilling, billing_settings_json: mergedBilling } : {});
+        if (api.restaurants[0]) {
+          api.restaurants[0] = seed.restaurant;
+        }
+        saveDemoState(preset);
+        return jsonResp(seed.restaurant);
+      }
       return jsonResp(p.endsWith('/restaurants') ? api.restaurants : seed.restaurant);
     }
 
