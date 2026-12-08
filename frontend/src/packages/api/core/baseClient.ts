@@ -614,9 +614,7 @@ export class BaseApiClient {
           null;
       }
 
-      if (!token) {
-        token = `df_${targetScope.toLowerCase()}_jwt_${Date.now()}`;
-      }
+      // Never synthesize unsigned df_*_jwt_* tokens on the client.
     }
 
     const headers: Record<string, string> = {

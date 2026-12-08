@@ -28,6 +28,23 @@ export interface QRCodeDisplayProps {
   compact?: boolean;
 }
 
+const escapeHtml = (value: string): string =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const sanitizeImageUrl = (url?: string): string | null => {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (/^(https?:\/\/|\/|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
+};
+
 export const printQRCodeCard = (
   _printContainerHtml: string,
   restaurantName: string = 'Restaurant',
@@ -45,15 +62,18 @@ export const printQRCodeCard = (
     ? tableNumber
     : `TABLE ${tableNumber}`;
 
-  const logoBlock = restaurantLogo
-    ? `<img src="${restaurantLogo}" alt="${restaurantName}" class="brand-logo-img" />`
+  const safeRestaurantName = escapeHtml(restaurantName || 'Restaurant');
+  const safeDisplayTable = escapeHtml(displayTable);
+  const safeLogoUrl = sanitizeImageUrl(restaurantLogo);
+  const logoBlock = safeLogoUrl
+    ? `<img src="${escapeHtml(safeLogoUrl)}" alt="${safeRestaurantName}" class="brand-logo-img" />`
     : `<div class="brand-logo-fallback">D</div>`;
 
   printWin.document.write(`
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Table Sticker - ${restaurantName} (${displayTable})</title>
+        <title>Table Sticker - ${safeRestaurantName} (${safeDisplayTable})</title>
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
@@ -194,11 +214,11 @@ export const printQRCodeCard = (
       <body>
         <div class="sticker-card">
           <div class="brand-logo-wrap">${logoBlock}</div>
-          <div class="rest-name">${restaurantName}</div>
+          <div class="rest-name">${safeRestaurantName}</div>
           <div class="rest-sub">Touchless Digital Menu</div>
           <div class="qr-pedestal">${qrSvgMarkup}</div>
           <div class="scan-pill"><span class="scan-dot"></span><span>SCAN TO ORDER</span></div>
-          <div class="table-badge">${displayTable}</div>
+          <div class="table-badge">${safeDisplayTable}</div>
           <div class="helper-copy">Point your phone camera · Order &amp; pay in seconds</div>
           <div class="footer-brand">Powered by Dinely</div>
         </div>

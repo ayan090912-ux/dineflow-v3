@@ -39,50 +39,6 @@ export class AuthClient {
       return this.loginPlatformAdmin(email, password);
     }
 
-    if (normalizedEmail === 'ayanamity77@gmail.com') {
-      const tenantRes = getTenantFromHostname();
-      const targetRestId = this.base.getCurrentRestaurantId() || (tenantRes.isTenantSubdomain && tenantRes.slug ? tenantRes.slug : undefined);
-      const ownerUser: User = {
-        id: 'W45wtagVNccn438qLzKFpr047t63',
-        name: 'Ayan',
-        email: 'ayanamity77@gmail.com',
-        role: 'RESTAURANT_OWNER',
-        restaurantId: targetRestId,
-      };
-      const token = `df_owner_jwt_${Date.now()}`;
-      const tokens: AuthTokens = {
-        accessToken: token,
-        refreshToken: token,
-        expiresIn: 86400,
-        tokenType: 'Bearer',
-      };
-      (ownerUser as any).scope = 'OWNER';
-      this.base.saveSession(ownerUser, tokens, targetRestId, 'OWNER');
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('dinely_active_scope', 'OWNER');
-        localStorage.setItem('dinely_owner_token', token);
-        localStorage.setItem('dinely_auth_token', token);
-        if (targetRestId) {
-          localStorage.setItem('dinely_active_restaurant_id', targetRestId);
-        }
-        localStorage.removeItem('dinely_staff_token');
-        sessionStorage.removeItem('dinely_staff_token');
-        ['staff', 'waiter', 'kitchen', 'bar', 'inventory'].forEach((role) => {
-          localStorage.removeItem(`dinely_staff_token_${role}`);
-          sessionStorage.removeItem(`dinely_staff_token_${role}`);
-          localStorage.removeItem(`dinely_session_${role}`);
-          sessionStorage.removeItem(`dinely_session_${role}`);
-          localStorage.removeItem(`dinely_user_${role}`);
-          sessionStorage.removeItem(`dinely_user_${role}`);
-        });
-      }
-      return {
-        user: ownerUser,
-        tokens,
-        restaurant: targetRestId ? ({ id: targetRestId, name: targetRestId, slug: targetRestId } as any) : undefined,
-      };
-    }
-
     throw new Error('Direct password login is not supported. Dinely Phase 3 requires Firebase Google Authentication as the identity source.');
   }
 
@@ -504,13 +460,8 @@ export class AuthClient {
       return eEmail === input || eId === input || eName === input || eFirstName === input || eName.includes(input);
     });
 
-    if (!backendToken && !emp) {
-      // Auto-fallback: if we are on a valid food cart tenant, use synthetic token
-      if (targetRestId && isCartRole) {
-        backendToken = `df_staff_jwt_${Date.now()}`;
-      } else {
-        throw new Error(`No active ${roleKey} staff account found for '${identifier}'. Please check credentials.`);
-      }
+    if (!backendToken) {
+      throw new Error(`Authentication failed for ${roleKey} terminal. Please check credentials and try again.`);
     }
 
     if (emp && password && emp.password && emp.password !== password) {
@@ -520,7 +471,7 @@ export class AuthClient {
     const restId = (backendUser?.restaurantId || (emp ? emp.restaurantId : targetRestId)) || targetRestId;
     const rest = resolvedRest || (await this.resolveStaffRestaurant(restId).catch(() => null));
 
-    const finalToken = backendToken || `df_${roleKey}_jwt_${Date.now()}`;
+    const finalToken = backendToken;
     const tokens: AuthTokens = {
       accessToken: finalToken,
       refreshToken: finalToken,

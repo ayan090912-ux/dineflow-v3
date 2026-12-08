@@ -1594,7 +1594,7 @@ async def update_order_status(
             if not is_owner:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden: Not authorized for this restaurant")
         elif caller.role in ["RUNNER", "EVENT_RUNNER", "WAITER", "SERVER", "HOST", "CHEF", "COOK", "KITCHEN", "BAR", "BARTENDER", "HOOKAH", "SHISHA", "HOOKAH_STAFF", "SHISHA_STAFF", "MANAGER", "EVENT_STAFF", "EVENT_MANAGER", "STAFF", "CART", "CART_STAFF", "FOOD_CART", "CART_OPERATOR", "CART_OWNER", "DELIVERY", "DRIVER", "RIDER", "DELIVERY_STAFF"]:
-            if caller.restaurant_id and caller.restaurant_id != order.restaurant_id:
+            if not caller.restaurant_id or caller.restaurant_id != order.restaurant_id:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden: Staff member does not belong to this restaurant")
         else:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden: Role not authorized to update order status")
@@ -2173,6 +2173,30 @@ async def request_waiter_for_order(
     }
 
 
+async def _verify_order_tenant_access(caller: CallerContext, order_restaurant_id: str, db: AsyncSession) -> None:
+    """Enforce strict tenant isolation for order mutation endpoints."""
+    if caller.is_admin:
+        return
+    role = (caller.role or "").upper()
+    if role in ["OWNER", "RESTAURANT_OWNER"]:
+        if caller.restaurant_id and caller.restaurant_id == order_restaurant_id:
+            return
+        res_r = await db.execute(select(Restaurant).where(Restaurant.id == order_restaurant_id))
+        r_obj = res_r.scalar_one_or_none()
+        is_owner = bool(
+            r_obj
+            and (
+                (caller.uid and r_obj.owner_uid == caller.uid)
+                or (caller.email and r_obj.owner_email and caller.email.lower() == r_obj.owner_email.lower())
+            )
+        )
+        if not is_owner:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden: Not authorized for this restaurant")
+        return
+    if not caller.restaurant_id or caller.restaurant_id != order_restaurant_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Staff does not belong to this restaurant")
+
+
 @router.post("/{order_id}/collect")
 async def collect_order(
     order_id: str,
@@ -2199,8 +2223,7 @@ async def collect_order(
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
 
-    if not caller.is_admin and caller.restaurant_id and caller.restaurant_id != order.restaurant_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Staff does not belong to this restaurant")
+    await _verify_order_tenant_access(caller, order.restaurant_id, db)
 
     if order.status in ["DELIVERED", "COMPLETED"]:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Order has already been delivered")
@@ -2313,8 +2336,7 @@ async def deliver_order(
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
 
-    if not caller.is_admin and caller.restaurant_id and caller.restaurant_id != order.restaurant_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Staff does not belong to this restaurant")
+    await _verify_order_tenant_access(caller, order.restaurant_id, db)
 
     waiter_name = payload.waiterName or getattr(caller, "name", None) or getattr(caller, "email", None) or getattr(order, "claimed_by", None) or "Floor Waiter"
     target_station = (payload.station or "").upper() if payload.station else None
@@ -2471,7 +2493,7 @@ async def update_order_eta(
 
     if not caller.is_admin:
         if caller.role in ["WAITER", "SERVER", "HOST", "CHEF", "COOK", "KITCHEN", "BAR", "BARTENDER", "HOOKAH", "SHISHA", "MANAGER"]:
-            if caller.restaurant_id and caller.restaurant_id != order.restaurant_id:
+            if not caller.restaurant_id or caller.restaurant_id != order.restaurant_id:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden: Staff member does not belong to this restaurant")
         elif caller.role in ["OWNER", "RESTAURANT_OWNER"]:
             # Use cached restaurant context if available
@@ -2758,8 +2780,7 @@ async def dispatch_delivery_order_to_kitchen(
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
 
-    if not caller.is_admin and caller.restaurant_id and caller.restaurant_id != order.restaurant_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Staff does not belong to this restaurant")
+    await _verify_order_tenant_access(caller, order.restaurant_id, db)
 
     now_utc = datetime.now(timezone.utc)
     if order.status == "PENDING_DELIVERY":
@@ -2825,8 +2846,7 @@ async def reject_delivery_order(
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
 
-    if not caller.is_admin and caller.restaurant_id and caller.restaurant_id != order.restaurant_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Staff does not belong to this restaurant")
+    await _verify_order_tenant_access(caller, order.restaurant_id, db)
 
     reason = (payload or {}).get("reason") or "Declined by Delivery Terminal"
     order.status = "CANCELLED"

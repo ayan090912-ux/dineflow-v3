@@ -151,13 +151,8 @@ async def websocket_endpoint(
             except Exception:
                 pass
 
-            # 1.5 Try staff terminal token format (df_<role>_jwt_...)
-            if not is_verified and token.startswith("df_") and "_jwt_" in token:
-                parts = token.split("_")
-                token_role = parts[1].upper() if len(parts) > 1 else raw_role
-                if token_role in ("WAITER", "KITCHEN", "BAR", "HOOKAH", "SHISHA", "MANAGER", "INVENTORY", "STAFF", "OWNER"):
-                    is_verified = True
-                    verified_role = token_role
+            # Synthetic df_*_jwt_* tokens are rejected; WebSocket requires a valid
+            # HS256 JWT or verified Firebase ID token.
 
             # 2. Try Firebase ID token (owners, managers, admins)
             if not is_verified and not token_expired:

@@ -111,20 +111,10 @@ async def get_caller_context(
                 # Tampered, expired, or invalid HS256 token must fail authentication immediately
                 return CallerContext()
 
-        # Check if staff synthetic JWT format (e.g. df_waiter_jwt_<id>_<timestamp>)
+        # Synthetic df_*_jwt_* tokens are strictly rejected: all callers must present
+        # a cryptographically signed HS256 JWT or a verified Firebase ID token.
         if token.startswith("df_") and "_jwt_" in token:
-            parts = token.split("_")
-            role_hint = parts[1].upper() if len(parts) > 1 else "STAFF"
-            staff_id = parts[3] if len(parts) > 3 else "staff_unknown"
-            staff_rest = x_staff_restaurant_id or request.headers.get("X-Restaurant-Id")
-            return CallerContext(
-                uid=staff_id,
-                email=f"{staff_id}@staff.dinely.internal",
-                role=role_hint,
-                is_admin=False,
-                restaurant_id=staff_rest,
-                scope="STAFF",
-            )
+            return CallerContext()
 
         try:
             claims = verify_firebase_id_token(token)

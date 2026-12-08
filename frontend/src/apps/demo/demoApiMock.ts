@@ -42,13 +42,13 @@ function buildSeedData(preset: DemoPresetType) {
     cuisine: preset === 'FOOD_CART' ? 'Street Food & Rolls' : 'Multi-Cuisine & Lounge',
     businessType: preset === 'FOOD_CART' ? 'FOOD_CART' : preset === 'BAR' ? 'BAR' : 'RESTAURANT',
     hasBar: preset !== 'FOOD_CART',
-    hasHookah: preset !== 'FOOD_CART',
     hasTables: true,
     hasKitchen: true,
     hasWaiter: preset !== 'FOOD_CART',
     hasInventory: true,
     hasBilling: true,
     enabledModules,
+    ...({ hasHookah: preset !== 'FOOD_CART' } as any),
     address: 'Demo Avenue, Bandra West',
     city: 'Mumbai',
     country: 'India',
@@ -829,7 +829,7 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
     if (p.includes('/restaurants/public/resolve')) return jsonResp(seed.restaurant);
     if (p.match(/\/restaurants\/[^/]+\/overview/) || p.includes('/analytics')) {
       return jsonResp({
-        grossSales: api.orders.filter((o) => o.paymentStatus === 'PAID').reduce((s, o) => s + (o.total || 0), 0),
+        grossSales: api.orders.filter((o) => o.paymentStatus === 'PAID').reduce((s, o: any) => s + (o.totalAmount ?? o.total ?? 0), 0),
         netSales: api.orders.filter((o) => o.paymentStatus === 'PAID').reduce((s, o) => s + (o.subtotal || 0), 0),
         activeOrdersCount: api.orders.filter((o) => o.status !== 'COMPLETED' && o.status !== 'CANCELLED').length,
         settledReceiptsCount: api.orders.filter((o) => o.paymentStatus === 'PAID').length,
@@ -839,13 +839,14 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
     }
     if (p.match(/\/restaurants\/[^/]+$/) || p.endsWith('/restaurants')) {
       if ((method === 'PATCH' || method === 'PUT') && body && typeof body === 'object') {
+        const currentBilling = (seed.restaurant as any).billingSettingsJson;
         const mergedBilling =
           body.billingSettingsJson || body.billing_settings_json
             ? {
-                ...(seed.restaurant.billingSettingsJson || {}),
+                ...(currentBilling || {}),
                 ...(body.billingSettingsJson || body.billing_settings_json || {}),
               }
-            : seed.restaurant.billingSettingsJson;
+            : currentBilling;
         Object.assign(seed.restaurant, body, mergedBilling ? { billingSettingsJson: mergedBilling, billing_settings_json: mergedBilling } : {});
         if (api.restaurants[0]) {
           api.restaurants[0] = seed.restaurant;
@@ -940,7 +941,6 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
         tableId: effectiveTableId,
         tableNumber: effectiveTableNum,
         status: 'AVAILABLE',
-        isOccupied: false,
       });
       return jsonResp({ status: 'closed', tableId: effectiveTableId, tableSessionId: sessionId });
     }
@@ -1235,13 +1235,13 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
     if (p.includes('/bills') || p.includes('/billing')) {
       if (p.includes('/billing/config')) {
         if (method === 'PUT' || method === 'PATCH') {
-          const nextBilling = { ...(seed.restaurant.billingSettingsJson || {}), ...body };
-          seed.restaurant.billingSettingsJson = nextBilling;
+          const nextBilling = { ...((seed.restaurant as any).billingSettingsJson || {}), ...body };
+          (seed.restaurant as any).billingSettingsJson = nextBilling;
           (seed.restaurant as any).billing_settings_json = nextBilling;
           saveDemoState(preset);
           return jsonResp({ config: nextBilling });
         }
-        return jsonResp(seed.restaurant.billingSettingsJson || {});
+        return jsonResp((seed.restaurant as any).billingSettingsJson || {});
       }
       if (p.includes('/billing/calculate') && method === 'POST') {
         const tblNum = String(body.tableNumber || '').replace(/^Table\s+/i, '').trim();
@@ -1297,7 +1297,7 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
         if (existingIdx >= 0) api.bills[existingIdx] = billObj;
         else api.bills.unshift(billObj);
         saveDemoState(preset);
-        realtimeBus.emit('bill_updated', { restaurantId: seed.restaurant.id, billId: billObj.id, tableNumber: billObj.tableNumber, data: billObj });
+        realtimeBus.emit('BillRequested', { restaurantId: seed.restaurant.id, billId: billObj.id, tableNumber: billObj.tableNumber, data: billObj });
         return jsonResp({ bill: billObj });
       }
       if (p.includes('/mark-payment') && method === 'POST') {
@@ -1334,7 +1334,7 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
             realtimeBus.emit('TableSessionClosed', { restaurantId: seed.restaurant.id, tableId: updatedBill.tableId, tableNumber: updatedBill.tableNumber, tableSessionId: updatedBill.tableSessionId });
           }
           saveDemoState(preset);
-          realtimeBus.emit('BillPaid', { restaurantId: seed.restaurant.id, billId: updatedBill.id, paymentStatus: 'PAID', data: updatedBill });
+          realtimeBus.emit('BillPaid', { restaurantId: seed.restaurant.id, billId: updatedBill.id, data: updatedBill });
         }
         return jsonResp({ bill: updatedBill || {} });
       }
@@ -1357,7 +1357,7 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
           );
           saveDemoState(preset);
           realtimeBus.emit('TableSessionClosed', { restaurantId: seed.restaurant.id, tableId: b.tableId, tableNumber: b.tableNumber, tableSessionId: b.tableSessionId });
-          realtimeBus.emit('TableStatusUpdated', { restaurantId: seed.restaurant.id, tableId: b.tableId, tableNumber: b.tableNumber, status: 'AVAILABLE', isOccupied: false });
+          realtimeBus.emit('TableStatusUpdated', { restaurantId: seed.restaurant.id, tableId: b.tableId, tableNumber: b.tableNumber, status: 'AVAILABLE' });
         }
         return jsonResp({ status: 'closed', bill: b || {} });
       }
@@ -1366,7 +1366,7 @@ export function installDemoEnvironment(preset: DemoPresetType, forceReset = fals
         const billId = decodeURIComponent(parts[parts.length - 2] || '');
         api.bills = api.bills.map((b: any) => (b.id === billId ? { ...b, paymentStatus: 'PAYMENT_AWAITING_CONFIRMATION' } : b));
         saveDemoState(preset);
-        realtimeBus.emit('bill_updated', { restaurantId: seed.restaurant.id, billId });
+        realtimeBus.emit('BillRequested', { restaurantId: seed.restaurant.id, billId });
         return jsonResp({ status: 'success', paymentStatus: 'PAYMENT_AWAITING_CONFIRMATION' });
       }
       return jsonResp(api.bills);

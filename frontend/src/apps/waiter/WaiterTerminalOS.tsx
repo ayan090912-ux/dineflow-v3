@@ -1951,17 +1951,20 @@ export const WaiterTerminalOS: React.FC<WaiterTerminalOSProps> = ({
 
                   {/* SECTION B: CUSTOMER REQUESTS */}
                   <div className="bg-[#12151b] border border-[#1e232e] p-5 lg:p-6 rounded-xl space-y-4">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                      <div className="flex items-center gap-2">
-                        <PhoneCall className="w-4 h-4 text-amber-400" />
-                        <h2 className="text-sm font-bold text-white uppercase tracking-tight">
-                          Section B: Customer Requests
-                        </h2>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 font-bold">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3.5">
+                      <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <PhoneCall className="w-4 h-4 text-amber-400 shrink-0" />
+                          <h2 className="text-sm font-bold text-white uppercase tracking-tight truncate">
+                            Section B: Customer Requests
+                          </h2>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 font-semibold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                           {pendingCallsList.length} Active
                         </span>
                       </div>
-                      <span className="text-[11px] font-mono text-white/50">
+                      <span className="text-[11px] font-mono text-white/45 shrink-0">
                         Live Floor Assistance
                       </span>
                     </div>

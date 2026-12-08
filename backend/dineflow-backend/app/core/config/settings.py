@@ -203,6 +203,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_and_normalize_db_urls(self):
+        if (self.ENVIRONMENT or "").strip().lower() == "production":
+            dev_access = "9f8c6e2a1b3d5e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f"
+            dev_refresh = "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+            if self.JWT_ACCESS_SECRET_KEY == dev_access or self.JWT_REFRESH_SECRET_KEY == dev_refresh:
+                raise ValueError(
+                    "In production environment (ENVIRONMENT='production'), JWT_ACCESS_SECRET_KEY and "
+                    "JWT_REFRESH_SECRET_KEY must be explicitly configured and cannot use development defaults."
+                )
         async_url, sync_url = normalize_database_urls(self.DATABASE_URL, self.ENVIRONMENT)
         self.DATABASE_URL = async_url
         self.DATABASE_URL_SYNC = sync_url

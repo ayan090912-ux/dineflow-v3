@@ -22,6 +22,7 @@ RATE_LIMIT_RULES: List[Tuple[str, str, int, int]] = [
     ("POST", "/api/v1/restaurants/signup", 5, 60),
     ("GET", "/api/v1/restaurants/check-slug", 30, 60),
     ("POST", "/api/v1/restaurants", 5, 60),
+    ("POST", "/api/v1/demo/reset", 10, 60),
     # 3. Controlled Table & Floor Operations
     ("POST", "/api/v1/tables", 20, 60),
     # 4. Customer Operations (Tuned for legitimate patrons & multi-table venues)
@@ -65,7 +66,8 @@ class SlidingWindowRateLimiter:
         Returns (is_allowed, limit, remaining, retry_after)
         """
         category, default_limit, window = self._get_rule(method, path)
-        limit = custom_limit or default_limit
+        # Never allow custom_limit to weaken explicit endpoint-specific rules
+        limit = custom_limit if (custom_limit is not None and category == "default") else default_limit
         key = f"{client_ip}:{category}"
         now = time.time()
         window_start = now - window
@@ -134,12 +136,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             or (request.client.host if request.client else "127.0.0.1")
         )
 
-        is_authenticated = bool(request.headers.get("authorization"))
+        auth_header = (request.headers.get("authorization") or "").strip()
+        has_jwt_bearer = auth_header.lower().startswith("bearer ") and auth_header[7:].strip().count(".") == 2
         allowed, limit, remaining, retry_after = await limiter.is_allowed(
             client_ip=client_ip,
             method=request.method,
             path=path,
-            custom_limit=1000 if is_authenticated else None
+            custom_limit=600 if has_jwt_bearer else None
         )
 
         if not allowed:

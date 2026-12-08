@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, update, or_
 
 from app.core.database.connection import get_db
-from app.core.security.tenant_auth import require_tenant_owner_or_admin, require_tenant_staff_or_owner, CallerContext
+from app.core.security.tenant_auth import get_caller_context, require_tenant_owner_or_admin, require_tenant_staff_or_owner, CallerContext
 from app.modules.restaurants.models import Restaurant
 from app.modules.tables.models import Table, TableSession
 from app.modules.orders.models import Order, Bill
@@ -665,6 +665,7 @@ async def get_running_session_bill(
 async def generate_table_invoice(
     restaurant_id: str,
     payload: GenerateInvoiceInputSchema,
+    caller: CallerContext = Depends(get_caller_context),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -675,14 +676,33 @@ async def generate_table_invoice(
     if not rest:
         raise HTTPException(status_code=404, detail="Restaurant not found")
 
+    is_authorized_staff = False
+    if caller.is_authenticated:
+        if caller.is_admin:
+            is_authorized_staff = True
+        elif (caller.role or "").upper() in ("OWNER", "RESTAURANT_OWNER"):
+            is_authorized_staff = bool(
+                (caller.restaurant_id and caller.restaurant_id == rest.id)
+                or (caller.uid and rest.owner_uid == caller.uid)
+                or (caller.email and rest.owner_email and caller.email.lower() == rest.owner_email.lower())
+            )
+        elif caller.restaurant_id == rest.id and (caller.role or "").upper() in (
+            "WAITER", "SERVER", "HOST", "CASHIER", "MANAGER", "STAFF", "CHEF", "BAR", "HOOKAH", "CART", "CART_STAFF"
+        ):
+            is_authorized_staff = True
+
+    safe_discount_pct = (payload.discountPercentage or 0.0) if is_authorized_staff else 0.0
+    safe_discount_amt = (payload.discountAmount or 0.0) if is_authorized_staff else 0.0
+    safe_service_charge_pct = payload.serviceChargePercentage if is_authorized_staff else None
+
     bill = await BillingService.get_or_create_table_invoice(
         rest=rest,
         table_number=payload.tableNumber,
         table_session_id=payload.tableSessionId,
         table_id=payload.tableId,
-        discount_percentage=payload.discountPercentage or 0.0,
-        discount_amount=payload.discountAmount or 0.0,
-        service_charge_percentage=payload.serviceChargePercentage,
+        discount_percentage=safe_discount_pct,
+        discount_amount=safe_discount_amt,
+        service_charge_percentage=safe_service_charge_pct,
         payment_method=payload.paymentMethod,
         order_type=payload.orderType or "DINE_IN",
         db=db

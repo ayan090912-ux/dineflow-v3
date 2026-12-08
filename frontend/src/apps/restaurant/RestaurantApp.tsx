@@ -5722,7 +5722,7 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
                         ? { ...prev, billingSettingsJson: nextBilling, billing_settings_json: nextBilling, theme: nextTheme }
                         : prev
                     );
-                    addToast('Hookah customization options saved', 'success');
+                    addToast('success', 'Hookah customization options saved');
                     setIsHookahConfigModalOpen(false);
                   } catch (err: any) {
                     addToast(err?.message || 'Failed to save hookah options', 'error');
