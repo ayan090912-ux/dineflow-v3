@@ -59,10 +59,12 @@ import {
   Save,
   FileText,
   Sliders,
+  Camera,
 } from 'lucide-react';
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 import confetti from 'canvas-confetti';
 import { api } from '../../packages/api/client';
+import { MenuPhotoScanModal } from '../restaurant/MenuPhotoScanModal';
 import { Restaurant, Order, MenuItem } from '../../packages/types';
 import { DinelyLogo, Button, SearchInput, Avatar, Badge } from '../../packages/ui';
 import { realtimeBus } from '../../packages/api/realtime';
@@ -302,6 +304,7 @@ export const CartApp: React.FC<CartAppProps> = ({
   // Menu Management Search & Filter
   const [menuSearchQuery, setMenuSearchQuery] = useState('');
   const [menuSelectedCategory, setMenuSelectedCategory] = useState('ALL');
+  const [isMenuPhotoScanOpen, setIsMenuPhotoScanOpen] = useState(false);
 
   // Daily Settlement Shift State
   const [isSettlingShift, setIsSettlingShift] = useState(false);
@@ -2359,13 +2362,23 @@ export const CartApp: React.FC<CartAppProps> = ({
                 </p>
               </div>
 
-              <button
-                onClick={openCreateItemModal}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md transition-all self-start sm:self-auto"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Street Food Item</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setIsMenuPhotoScanOpen(true)}
+                  className="px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md transition-all"
+                >
+                  <Camera className="w-4 h-4 text-amber-400" />
+                  <span>Scan Menu Photo</span>
+                </button>
+                <button
+                  onClick={openCreateItemModal}
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md transition-all"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Street Food Item</span>
+                </button>
+              </div>
             </div>
 
             {/* Search & Category Filter Bar */}
@@ -3935,6 +3948,15 @@ export const CartApp: React.FC<CartAppProps> = ({
             </div>
           </div>
         )}
+      <MenuPhotoScanModal
+        isOpen={isMenuPhotoScanOpen}
+        onClose={() => setIsMenuPhotoScanOpen(false)}
+        restaurantId={cartId}
+        stationMode="FOOD"
+        onItemsImported={() => {
+          fetchMenuItems();
+        }}
+      />
       </main>
     </div>
   );
