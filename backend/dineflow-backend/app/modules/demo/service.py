@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -13,6 +14,7 @@ from app.modules.restaurants.models import Restaurant
 from app.modules.tables.models import Table, TableSession
 
 DEMO_RESET_INTERVAL_SECONDS = 600  # 10 minutes
+DEMO_SANDBOX_TTL_SECONDS = 3600  # 60 minutes before abandoned visitor sandboxes are purged
 DEMO_OWNER_UID = "demo-owner-1"
 DEMO_OWNER_EMAIL = "demo@dinely.food"
 
@@ -27,8 +29,20 @@ def normalize_preset(preset: Optional[str]) -> str:
     return "FOOD_CART" if p == "FOOD_CART" else "RESTAURANT"
 
 
-def get_demo_restaurant_id(preset: Optional[str]) -> str:
-    return DEMO_PRESET_RESTAURANT_IDS[normalize_preset(preset)]
+def normalize_session_id(session_id: Optional[str]) -> str:
+    """Sanitize a visitor demo session ID into a safe lowercase alphanumeric token."""
+    cleaned = re.sub(r"[^a-z0-9]", "", (session_id or "").strip().lower())[:16]
+    if len(cleaned) < 4:
+        return "01"
+    return cleaned
+
+
+def get_demo_restaurant_id(preset: Optional[str], session_id: Optional[str] = None) -> str:
+    norm_preset = normalize_preset(preset)
+    norm_session = normalize_session_id(session_id)
+    if norm_session == "01":
+        return DEMO_PRESET_RESTAURANT_IDS[norm_preset]
+    return f"demo-{norm_preset.lower()}-{norm_session}"
 
 
 def issue_demo_token(restaurant_id: str) -> str:
@@ -328,10 +342,38 @@ def _get_seed_items(preset: str, rest_id: str) -> List[Dict[str, Any]]:
     ]
 
 
-async def reset_demo_restaurant(db: AsyncSession, preset: Optional[str] = "RESTAURANT") -> Tuple[Restaurant, datetime]:
-    """Reset the demo restaurant back to a clean zero state and re-seed baseline catalog & AVAILABLE tables."""
+async def _delete_demo_restaurant_data(db: AsyncSession, rest_id: str, delete_restaurant: bool = False) -> None:
+    """Clear all operational records for a demo restaurant in strict FK order."""
+    await db.execute(
+        text("DELETE FROM invoice_taxes WHERE bill_id IN (SELECT id FROM bills WHERE restaurant_id = :rid)"),
+        {"rid": rest_id},
+    )
+    await db.execute(text("DELETE FROM payment_transactions WHERE restaurant_id = :rid"), {"rid": rest_id})
+    await db.execute(text("DELETE FROM bills WHERE restaurant_id = :rid"), {"rid": rest_id})
+    await db.execute(
+        text("DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE restaurant_id = :rid)"),
+        {"rid": rest_id},
+    )
+    await db.execute(text("DELETE FROM orders WHERE restaurant_id = :rid"), {"rid": rest_id})
+    await db.execute(text("DELETE FROM customer_requests WHERE restaurant_id = :rid"), {"rid": rest_id})
+    await db.execute(text("DELETE FROM table_sessions WHERE restaurant_id = :rid"), {"rid": rest_id})
+    await db.execute(text("DELETE FROM business_days WHERE restaurant_id = :rid"), {"rid": rest_id})
+    if delete_restaurant:
+        await db.execute(delete(Table).where(Table.restaurant_id == rest_id))
+        await db.execute(delete(MenuItem).where(MenuItem.restaurant_id == rest_id))
+        await db.execute(delete(MenuCategory).where(MenuCategory.restaurant_id == rest_id))
+        await db.execute(delete(Restaurant).where(Restaurant.id == rest_id))
+
+
+async def reset_demo_restaurant(
+    db: AsyncSession,
+    preset: Optional[str] = "RESTAURANT",
+    session_id: Optional[str] = None,
+) -> Tuple[Restaurant, datetime]:
+    """Reset a visitor's isolated demo restaurant back to a clean zero state and re-seed baseline catalog & tables."""
     norm_preset = normalize_preset(preset)
-    rest_id = get_demo_restaurant_id(norm_preset)
+    norm_session = normalize_session_id(session_id)
+    rest_id = get_demo_restaurant_id(norm_preset, norm_session)
     now = datetime.now(timezone.utc)
     now_iso = now.isoformat()
 
@@ -339,8 +381,11 @@ async def reset_demo_restaurant(db: AsyncSession, preset: Optional[str] = "RESTA
     rest = res.scalar_one_or_none()
 
     is_cart = norm_preset == "FOOD_CART"
+    base_slug = "demo-cart" if is_cart else "demo"
+    session_slug = base_slug if norm_session == "01" else f"{base_slug}-{norm_session}"
     billing_settings = {
         "demoPreset": norm_preset,
+        "demoSessionId": norm_session,
         "demoLastResetAt": now_iso,
         "demoResetIntervalSeconds": DEMO_RESET_INTERVAL_SECONDS,
     }
@@ -366,8 +411,8 @@ async def reset_demo_restaurant(db: AsyncSession, preset: Optional[str] = "RESTA
         rest = Restaurant(
             id=rest_id,
             name="THE START Chaat Cart (Demo)" if is_cart else "THE START Bistro (Demo)",
-            slug="demo-cart" if is_cart else "demo",
-            public_slug="demo-cart" if is_cart else "demo",
+            slug=session_slug,
+            public_slug=session_slug,
             cuisine="Street Food & Chai" if is_cart else "Multi-Cuisine & Lounge",
             business_type="FOOD_CART" if is_cart else "RESTAURANT",
             has_bar=not is_cart,
@@ -415,26 +460,12 @@ async def reset_demo_restaurant(db: AsyncSession, preset: Optional[str] = "RESTA
     await db.flush()
 
     # Clear operational tables in strict FK order
-    await db.execute(
-        text(
-            "DELETE FROM invoice_taxes WHERE bill_id IN (SELECT id FROM bills WHERE restaurant_id = :rid)"
-        ),
-        {"rid": rest_id},
-    )
-    await db.execute(text("DELETE FROM payment_transactions WHERE restaurant_id = :rid"), {"rid": rest_id})
-    await db.execute(text("DELETE FROM bills WHERE restaurant_id = :rid"), {"rid": rest_id})
-    await db.execute(
-        text("DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE restaurant_id = :rid)"),
-        {"rid": rest_id},
-    )
-    await db.execute(text("DELETE FROM orders WHERE restaurant_id = :rid"), {"rid": rest_id})
-    await db.execute(text("DELETE FROM customer_requests WHERE restaurant_id = :rid"), {"rid": rest_id})
-    await db.execute(text("DELETE FROM table_sessions WHERE restaurant_id = :rid"), {"rid": rest_id})
-    await db.execute(text("DELETE FROM business_days WHERE restaurant_id = :rid"), {"rid": rest_id})
+    await _delete_demo_restaurant_data(db, rest_id, delete_restaurant=False)
 
     # Re-seed clean AVAILABLE tables
     await db.execute(delete(Table).where(Table.restaurant_id == rest_id))
     table_count = 6 if is_cart else 12
+    session_qs = f"&session={norm_session}" if norm_session != "01" else ""
     for idx in range(1, table_count + 1):
         num = f"{idx:02d}"
         db.add(
@@ -447,7 +478,7 @@ async def reset_demo_restaurant(db: AsyncSession, preset: Optional[str] = "RESTA
                 status="AVAILABLE",
                 is_occupied=False,
                 active_session_id=None,
-                qr_code_url=f"https://dinely.food/demo?preset={norm_preset}&view=customer&table={num}",
+                qr_code_url=f"https://dinely.food/demo?preset={norm_preset}&view=customer{session_qs}&table={num}",
             )
         )
 
@@ -504,16 +535,21 @@ async def reset_demo_restaurant(db: AsyncSession, preset: Optional[str] = "RESTA
     return rest, now
 
 
-async def ensure_demo_fresh(db: AsyncSession, preset: Optional[str] = "RESTAURANT") -> Tuple[Restaurant, datetime, bool]:
-    """Ensure the demo restaurant exists and automatically reset it if >= 10 minutes have elapsed."""
+async def ensure_demo_fresh(
+    db: AsyncSession,
+    preset: Optional[str] = "RESTAURANT",
+    session_id: Optional[str] = None,
+) -> Tuple[Restaurant, datetime, bool]:
+    """Ensure the visitor's demo restaurant exists and automatically reset it if >= 10 minutes have elapsed."""
     norm_preset = normalize_preset(preset)
-    rest_id = get_demo_restaurant_id(norm_preset)
+    norm_session = normalize_session_id(session_id)
+    rest_id = get_demo_restaurant_id(norm_preset, norm_session)
     res = await db.execute(select(Restaurant).where(Restaurant.id == rest_id))
     rest = res.scalar_one_or_none()
     now = datetime.now(timezone.utc)
 
     if not rest or rest.is_deleted:
-        rest, reset_at = await reset_demo_restaurant(db, norm_preset)
+        rest, reset_at = await reset_demo_restaurant(db, norm_preset, norm_session)
         return rest, reset_at, True
 
     last_reset_raw = (rest.billing_settings_json or {}).get("demoLastResetAt")
@@ -525,7 +561,41 @@ async def ensure_demo_fresh(db: AsyncSession, preset: Optional[str] = "RESTAURAN
             last_reset_dt = None
 
     if not last_reset_dt or (now - last_reset_dt).total_seconds() >= DEMO_RESET_INTERVAL_SECONDS:
-        rest, reset_at = await reset_demo_restaurant(db, norm_preset)
+        rest, reset_at = await reset_demo_restaurant(db, norm_preset, norm_session)
         return rest, reset_at, True
 
     return rest, last_reset_dt, False
+
+
+async def cleanup_expired_demo_sandboxes(
+    db: AsyncSession,
+    ttl_seconds: int = DEMO_SANDBOX_TTL_SECONDS,
+) -> int:
+    """Garbage-collect abandoned per-visitor demo sandboxes older than ttl_seconds."""
+    canonical_ids = set(DEMO_PRESET_RESTAURANT_IDS.values())
+    res = await db.execute(select(Restaurant).where(Restaurant.id.like("demo-%")))
+    demo_rests = res.scalars().all()
+    now = datetime.now(timezone.utc)
+    purged = 0
+
+    for rest in demo_rests:
+        if rest.id in canonical_ids:
+            continue
+        last_reset_raw = (rest.billing_settings_json or {}).get("demoLastResetAt")
+        ref_dt: Optional[datetime] = None
+        if isinstance(last_reset_raw, str):
+            try:
+                ref_dt = datetime.fromisoformat(last_reset_raw.replace("Z", "+00:00"))
+            except Exception:
+                ref_dt = None
+        if not ref_dt:
+            ref_dt = rest.created_at
+            if ref_dt and ref_dt.tzinfo is None:
+                ref_dt = ref_dt.replace(tzinfo=timezone.utc)
+        if not ref_dt or (now - ref_dt).total_seconds() >= ttl_seconds:
+            await _delete_demo_restaurant_data(db, rest.id, delete_restaurant=True)
+            purged += 1
+
+    if purged > 0:
+        await db.commit()
+    return purged

@@ -105,6 +105,37 @@ const VENUE_OPTIONS: Array<{
   },
 ];
 
+const DEMO_SESSION_STORAGE_KEY = 'dinely_demo_session_id';
+
+function resolveDemoSessionId(urlSession?: string | null): string {
+  const clean = (val?: string | null) => (val || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+  const fromUrl = clean(urlSession);
+  if (fromUrl.length >= 4) {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(DEMO_SESSION_STORAGE_KEY, fromUrl);
+      } catch {}
+    }
+    return fromUrl;
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = clean(localStorage.getItem(DEMO_SESSION_STORAGE_KEY));
+      if (stored.length >= 4) return stored;
+    } catch {}
+    const generated = (
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().replace(/-/g, '').slice(0, 8)
+        : Math.random().toString(36).slice(2, 10)
+    ).toLowerCase();
+    try {
+      localStorage.setItem(DEMO_SESSION_STORAGE_KEY, generated);
+    } catch {}
+    return generated;
+  }
+  return '01';
+}
+
 export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   onBack,
   onCreateRestaurant,
@@ -114,6 +145,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     preset: DemoPresetType | null;
     view: DemoView;
     table: string;
+    sessionId: string;
   } | null>(null);
 
   if (!initialParams.current) {
@@ -132,12 +164,16 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
         ? rawView
         : 'owner';
     const rawTable = sp.get('table') || 'Table 01';
+    const sessionId = resolveDemoSessionId(sp.get('session'));
     initialParams.current = {
       preset: validPreset,
       view: validView,
       table: rawTable,
+      sessionId,
     };
   }
+
+  const demoSessionId = initialParams.current.sessionId;
 
   const [selectedPreset, setSelectedPreset] = useState<DemoPresetType | null>(
     initialParams.current.preset
@@ -158,9 +194,10 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   const bootstrapBackendDemo = useCallback(async (preset: DemoPresetType, forceReset = false): Promise<Restaurant> => {
     try {
       const apiBase = getApiBaseUrl();
+      const qs = `preset=${encodeURIComponent(preset)}&session=${encodeURIComponent(demoSessionId)}`;
       const endpoint = forceReset
-        ? `${apiBase}/demo/reset?preset=${encodeURIComponent(preset)}`
-        : `${apiBase}/demo/bootstrap?preset=${encodeURIComponent(preset)}`;
+        ? `${apiBase}/demo/reset?${qs}`
+        : `${apiBase}/demo/bootstrap?${qs}`;
       const res = await fetch(endpoint, { method: forceReset ? 'POST' : 'GET' });
       if (res.ok) {
         const data = await res.json();
@@ -197,7 +234,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     setDemoNextResetAt(Date.now() + 600 * 1000);
     setRemainingSeconds(600);
     return localRest;
-  }, []);
+  }, [demoSessionId]);
 
   useEffect(() => {
     if (!initialParams.current.preset) return;
@@ -255,11 +292,12 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
       const sp = new URLSearchParams();
       sp.set('preset', preset);
       sp.set('view', view);
+      sp.set('session', demoSessionId);
       if (restId) sp.set('restaurant', restId);
       if (view === 'customer' && table) sp.set('table', table);
       window.history.replaceState(null, '', `/demo?${sp.toString()}`);
     },
-    []
+    [demoSessionId]
   );
 
   // Restore original fetch & API state when leaving /demo

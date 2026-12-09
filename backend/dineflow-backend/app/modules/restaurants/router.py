@@ -3,7 +3,7 @@ import uuid
 import asyncio
 from datetime import datetime, timezone
 from typing import Optional, Any, List
-from fastapi import APIRouter, Depends, HTTPException, status, Query, Request, File, UploadFile
+from fastapi import APIRouter, Body, Depends, HTTPException, status, Query, Request, File, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_
@@ -1747,5 +1747,124 @@ async def update_restaurant_delivery_settings(
     rest.billing_settings_json = billing_cfg
     await db.commit()
     return new_settings
+
+
+class OwnerLifecycleActionSchema(BaseModel):
+    reason: Optional[str] = None
+
+
+@router.post("/{restaurant_id}/suspend")
+async def owner_suspend_restaurant(
+    restaurant_id: str,
+    payload: Optional[OwnerLifecycleActionSchema] = Body(None),
+    caller: CallerContext = Depends(require_tenant_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Allow an authorized restaurant owner (or platform admin) to temporarily suspend/pause their restaurant."""
+    from app.core.tenant.resolver import resolve_canonical_restaurant
+    rest = await resolve_canonical_restaurant(restaurant_id, db)
+    if rest.id.startswith("demo-"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Demo restaurants cannot be suspended.")
+
+    prev_status = rest.lifecycle_status
+    reason = ((payload.reason if payload else None) or "Paused by Restaurant Owner").strip()[:250]
+    rest.lifecycle_status = "SUSPENDED"
+    rest.status = "CLOSED"
+    db.add(RestaurantLifecycleLog(
+        id=f"log-{rest.id}-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+        restaurant_id=rest.id,
+        event_type="SUSPENDED",
+        previous_status=prev_status,
+        new_status="SUSPENDED",
+        reason=reason,
+        performed_by=caller.email or caller.uid or "Owner",
+        performed_at=datetime.now(timezone.utc),
+    ))
+    await db.commit()
+    await db.refresh(rest)
+    return {
+        "status": "suspended",
+        "id": rest.id,
+        "lifecycleStatus": rest.lifecycle_status,
+        "operationalStatus": rest.status,
+        "reason": reason,
+    }
+
+
+@router.post("/{restaurant_id}/reactivate")
+async def owner_reactivate_restaurant(
+    restaurant_id: str,
+    caller: CallerContext = Depends(require_tenant_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Allow an authorized restaurant owner (or platform admin) to reactivate a suspended/archived restaurant."""
+    from app.core.tenant.resolver import resolve_canonical_restaurant
+    rest = await resolve_canonical_restaurant(restaurant_id, db)
+    if getattr(rest, "is_deleted", False):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Deleted restaurants cannot be reactivated.")
+
+    prev_status = rest.lifecycle_status
+    next_status = "LIVE" if rest.is_approved else "DRAFT"
+    rest.lifecycle_status = next_status
+    rest.status = "OPEN"
+    db.add(RestaurantLifecycleLog(
+        id=f"log-{rest.id}-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+        restaurant_id=rest.id,
+        event_type="REACTIVATED",
+        previous_status=prev_status,
+        new_status=next_status,
+        reason="Reactivated by Restaurant Owner",
+        performed_by=caller.email or caller.uid or "Owner",
+        performed_at=datetime.now(timezone.utc),
+    ))
+    await db.commit()
+    await db.refresh(rest)
+    return {
+        "status": "reactivated",
+        "id": rest.id,
+        "lifecycleStatus": rest.lifecycle_status,
+        "operationalStatus": rest.status,
+    }
+
+
+@router.delete("/{restaurant_id}")
+async def owner_delete_restaurant(
+    restaurant_id: str,
+    reason: Optional[str] = Query(None, max_length=250),
+    caller: CallerContext = Depends(require_tenant_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Allow an authorized restaurant owner (or platform admin) to soft-delete their restaurant."""
+    from app.core.tenant.resolver import resolve_canonical_restaurant
+    rest = await resolve_canonical_restaurant(restaurant_id, db)
+    if rest.id.startswith("demo-"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Demo restaurants cannot be deleted.")
+
+    prev_status = rest.lifecycle_status
+    clean_reason = (reason or "Deleted by Restaurant Owner").strip()[:250]
+    now_utc = datetime.now(timezone.utc)
+    rest.deleted_at = now_utc
+    rest.deleted_by = caller.email or caller.uid or "Owner"
+    rest.deleted_reason = clean_reason
+    rest.lifecycle_status = "DELETED"
+    rest.status = "CLOSED"
+    db.add(RestaurantLifecycleLog(
+        id=f"log-{rest.id}-{int(now_utc.timestamp() * 1000)}",
+        restaurant_id=rest.id,
+        event_type="DELETED",
+        previous_status=prev_status,
+        new_status="DELETED",
+        reason=clean_reason,
+        performed_by=caller.email or caller.uid or "Owner",
+        performed_at=now_utc,
+    ))
+    await db.commit()
+    return {
+        "status": "deleted",
+        "id": rest.id,
+        "lifecycleStatus": "DELETED",
+        "deletedAt": now_utc.isoformat(),
+    }
+
 
 

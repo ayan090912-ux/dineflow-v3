@@ -3226,8 +3226,15 @@ export class RestaurantClient {
 
       if (Array.isArray(data)) {
         const mappedList = data.map((r: any) => this.base.mapBackendRestaurant(r));
+        const mappedIds = new Set(mappedList.map((m) => m.id));
         this.base.restaurants = [
-          ...this.base.restaurants.filter((ex) => !mappedList.some((m) => m.id === ex.id)),
+          ...this.base.restaurants.filter((ex) => {
+            if (mappedIds.has(ex.id)) return false;
+            const ownedByCaller =
+              (email && ex.ownerEmail && ex.ownerEmail.toLowerCase() === email) ||
+              (uid && (ex as any).ownerUid === uid);
+            return !ownedByCaller;
+          }),
           ...mappedList,
         ];
         this.base.saveDatabase();
@@ -3635,6 +3642,52 @@ export class RestaurantClient {
         body: JSON.stringify(payload),
       }
     );
+  }
+
+  async suspendOwnerRestaurant(restaurantId: string, reason?: string): Promise<any> {
+    const res = await this.base.executeProtectedRequest<any>(
+      `/restaurants/${encodeURIComponent(restaurantId)}/suspend`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason || 'Paused by Restaurant Owner' }),
+      },
+      'OWNER'
+    );
+    const local = this.base.restaurants.find((r) => r.id === restaurantId);
+    if (local) {
+      local.lifecycleStatus = 'SUSPENDED';
+      local.status = 'CLOSED';
+    }
+    this.base.invalidateQueryCache();
+    return res;
+  }
+
+  async reactivateOwnerRestaurant(restaurantId: string): Promise<any> {
+    const res = await this.base.executeProtectedRequest<any>(
+      `/restaurants/${encodeURIComponent(restaurantId)}/reactivate`,
+      { method: 'POST' },
+      'OWNER'
+    );
+    const local = this.base.restaurants.find((r) => r.id === restaurantId);
+    if (local) {
+      local.lifecycleStatus = res.lifecycleStatus || 'LIVE';
+      local.status = 'OPEN';
+    }
+    this.base.invalidateQueryCache();
+    return res;
+  }
+
+  async deleteOwnerRestaurant(restaurantId: string, reason?: string): Promise<any> {
+    const qs = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+    const res = await this.base.executeProtectedRequest<any>(
+      `/restaurants/${encodeURIComponent(restaurantId)}${qs}`,
+      { method: 'DELETE' },
+      'OWNER'
+    );
+    this.base.restaurants = this.base.restaurants.filter((r) => r.id !== restaurantId);
+    this.base.invalidateQueryCache();
+    return res;
   }
 }
 

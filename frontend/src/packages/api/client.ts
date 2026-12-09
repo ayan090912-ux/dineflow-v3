@@ -307,6 +307,18 @@ export class DinelyApiClient extends BaseApiClient {
     return this.restaurant.getHubBusinesses(ownerEmail, ownerUid);
   }
 
+  async suspendOwnerRestaurant(restaurantId: string, reason?: string) {
+    return this.restaurant.suspendOwnerRestaurant(restaurantId, reason);
+  }
+
+  async reactivateOwnerRestaurant(restaurantId: string) {
+    return this.restaurant.reactivateOwnerRestaurant(restaurantId);
+  }
+
+  async deleteOwnerRestaurant(restaurantId: string, reason?: string) {
+    return this.restaurant.deleteOwnerRestaurant(restaurantId, reason);
+  }
+
   async createRestaurantForOwner(restData: {
     name: string;
     cuisine?: string;
