@@ -273,10 +273,14 @@ export class AdminClient {
   }
 
   async suspendRestaurant(restaurantId: string, reason = 'Administrative Suspension') {
-    await delay(300);
-    const rest = this.base.restaurants.find((r) => r.id === restaurantId);
+    const resJson = await this.base.executeAdminRequest('/admin/restaurants/suspend', {
+      method: 'POST',
+      body: JSON.stringify({ restaurant_id: restaurantId, reason }),
+    });
+    const rest = this.base.restaurants.find((r) => r.id === restaurantId || (restaurantId && r.id.toLowerCase() === restaurantId.toLowerCase()));
     if (rest) {
       rest.lifecycleStatus = 'SUSPENDED';
+      rest.isApproved = false;
       rest.status = 'CLOSED';
 
       this.base.platformNotifications.unshift({
@@ -293,7 +297,8 @@ export class AdminClient {
 
       this.base.saveDatabase();
     }
-    return rest;
+    this.base.invalidateQueryCache();
+    return resJson || rest;
   }
 
   async activateRestaurant(restaurantId: string) {
@@ -305,19 +310,27 @@ export class AdminClient {
   }
 
   async deactivateRestaurant(restaurantId: string, reason = 'Deactivated by Admin') {
-    await delay(300);
-    const rest = this.base.restaurants.find((r) => r.id === restaurantId);
+    const resJson = await this.base.executeAdminRequest('/admin/restaurants/deactivate', {
+      method: 'POST',
+      body: JSON.stringify({ restaurant_id: restaurantId, reason }),
+    });
+    const rest = this.base.restaurants.find((r) => r.id === restaurantId || (restaurantId && r.id.toLowerCase() === restaurantId.toLowerCase()));
     if (rest) {
       rest.lifecycleStatus = 'DEACTIVATED';
+      rest.isApproved = false;
       rest.status = 'CLOSED';
       this.base.saveDatabase();
     }
-    return rest;
+    this.base.invalidateQueryCache();
+    return resJson || rest;
   }
 
   async deleteRestaurant(restaurantId: string, reason = 'Permanently soft-deleted by Platform Admin') {
-    await delay(300);
-    const rest = this.base.restaurants.find((r) => r.id === restaurantId);
+    const resJson = await this.base.executeAdminRequest('/admin/restaurants/delete', {
+      method: 'POST',
+      body: JSON.stringify({ restaurant_id: restaurantId, reason }),
+    });
+    const rest = this.base.restaurants.find((r) => r.id === restaurantId || (restaurantId && r.id.toLowerCase() === restaurantId.toLowerCase()));
     if (rest) {
       rest.isDeleted = true;
       rest.lifecycleStatus = 'DELETED';
@@ -325,20 +338,11 @@ export class AdminClient {
       rest.deletedAt = new Date().toISOString();
       rest.deletedBy = 'Platform Admin';
       rest.deletedReason = reason;
-
-      this.base.auditLogs.unshift({
-        id: `log-${Date.now()}`,
-        actor: 'Platform Admin',
-        action: 'Soft-Deleted Restaurant Record',
-        target: rest.name,
-        timestamp: 'Just now',
-        ipAddress: '10.0.0.1',
-        status: 'SUCCESS',
-      });
-
+      this.base.restaurants = this.base.restaurants.filter((r) => r.id !== rest.id);
       this.base.saveDatabase();
     }
-    return rest;
+    this.base.invalidateQueryCache();
+    return resJson || rest;
   }
 
   async sendReminder(restaurantId: string, reminderType: string, customMessage?: string) {

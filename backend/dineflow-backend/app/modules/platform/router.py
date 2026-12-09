@@ -105,7 +105,11 @@ async def get_restaurant_applications(
     Supports filtering by lifecycle_status or status_filter.
     """
     target_status = status_filter or lifecycle_status
-    stmt = select(Restaurant).where(Restaurant.deleted_at.is_(None))
+    stmt = select(Restaurant).where(
+        Restaurant.deleted_at.is_(None),
+        ~Restaurant.id.like("demo-%"),
+        or_(Restaurant.owner_email.is_(None), Restaurant.owner_email != "demo@dinely.food"),
+    )
     if target_status:
         stmt = stmt.where(Restaurant.lifecycle_status == target_status)
     if search:
@@ -175,10 +179,19 @@ async def get_all_restaurants(
     Protected endpoint to list all platform restaurants from PostgreSQL.
     Supports filtering by lifecycle_status (e.g. PENDING_APPROVAL, LIVE, ARCHIVED).
     """
-    stmt = select(Restaurant).where(Restaurant.deleted_at.is_(None))
-
-    if lifecycle_status:
-        stmt = stmt.where(Restaurant.lifecycle_status == lifecycle_status)
+    if lifecycle_status and lifecycle_status.upper() == "DELETED":
+        stmt = select(Restaurant).where(
+            Restaurant.deleted_at.is_not(None),
+            ~Restaurant.id.like("demo-%"),
+        )
+    else:
+        stmt = select(Restaurant).where(
+            Restaurant.deleted_at.is_(None),
+            ~Restaurant.id.like("demo-%"),
+            or_(Restaurant.owner_email.is_(None), Restaurant.owner_email != "demo@dinely.food"),
+        )
+        if lifecycle_status:
+            stmt = stmt.where(Restaurant.lifecycle_status == lifecycle_status)
     if search:
         term = f"%{search.lower()}%"
         stmt = stmt.where(
@@ -798,6 +811,95 @@ async def suspend_restaurant(
         "message": f"Restaurant {action.restaurant_id} suspended successfully.",
         "restaurant_id": action.restaurant_id,
         "lifecycleStatus": "SUSPENDED"
+    }
+
+
+@router.post("/restaurants/deactivate")
+async def deactivate_restaurant(
+    action: RestaurantStatusAction,
+    request: Request,
+    admin_claims: Dict[str, Any] = Depends(require_platform_admin),
+    db: AsyncSession = Depends(get_db)
+) -> Dict[str, Any]:
+    """Deactivates a restaurant account."""
+    admin_uid = admin_claims.get("uid") or admin_claims.get("user_id") or "admin"
+    result = await db.execute(select(Restaurant).where(Restaurant.id == action.restaurant_id))
+    rest = result.scalar_one_or_none()
+    if not rest:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Restaurant '{action.restaurant_id}' not found.")
+
+    rest.is_approved = False
+    rest.lifecycle_status = "DEACTIVATED"
+    rest.status = "CLOSED"
+    rest.rejection_reason = action.reason or "Deactivated by Platform Administrator."
+    await db.commit()
+    await db.refresh(rest)
+
+    AdminAuditLogger.log_action(
+        admin_uid=admin_uid,
+        action="RESTAURANT_DEACTIVATED",
+        target_resource="RESTAURANT",
+        target_id=action.restaurant_id,
+        ip_address=request.client.host if request.client else "127.0.0.1",
+        details={"reason": action.reason},
+    )
+    await ws_manager.broadcast_global({
+        "type": "RESTAURANT_DEACTIVATED",
+        "restaurantId": rest.id,
+        "lifecycleStatus": "DEACTIVATED",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    })
+    return {
+        "status": "SUCCESS",
+        "message": f"Restaurant {action.restaurant_id} deactivated successfully.",
+        "restaurant_id": action.restaurant_id,
+        "lifecycleStatus": "DEACTIVATED",
+    }
+
+
+@router.post("/restaurants/delete")
+async def delete_restaurant_admin(
+    action: RestaurantStatusAction,
+    request: Request,
+    admin_claims: Dict[str, Any] = Depends(require_platform_admin),
+    db: AsyncSession = Depends(get_db)
+) -> Dict[str, Any]:
+    """Soft-deletes a restaurant record so it is permanently removed from active directories."""
+    admin_uid = admin_claims.get("uid") or admin_claims.get("user_id") or "admin"
+    admin_email = admin_claims.get("email") or "Platform Admin"
+    result = await db.execute(select(Restaurant).where(Restaurant.id == action.restaurant_id))
+    rest = result.scalar_one_or_none()
+    if not rest:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Restaurant '{action.restaurant_id}' not found.")
+
+    now_utc = datetime.now(timezone.utc)
+    rest.is_approved = False
+    rest.lifecycle_status = "DELETED"
+    rest.status = "CLOSED"
+    rest.deleted_at = now_utc
+    rest.deleted_by = admin_email
+    rest.deleted_reason = action.reason or "Soft-deleted by Platform Administrator."
+    await db.commit()
+
+    AdminAuditLogger.log_action(
+        admin_uid=admin_uid,
+        action="RESTAURANT_DELETED",
+        target_resource="RESTAURANT",
+        target_id=action.restaurant_id,
+        ip_address=request.client.host if request.client else "127.0.0.1",
+        details={"reason": action.reason},
+    )
+    await ws_manager.broadcast_global({
+        "type": "RESTAURANT_DELETED",
+        "restaurantId": rest.id,
+        "lifecycleStatus": "DELETED",
+        "timestamp": now_utc.isoformat(),
+    })
+    return {
+        "status": "SUCCESS",
+        "message": f"Restaurant {action.restaurant_id} deleted successfully.",
+        "restaurant_id": action.restaurant_id,
+        "lifecycleStatus": "DELETED",
     }
 
 
