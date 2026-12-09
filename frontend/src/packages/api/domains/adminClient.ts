@@ -116,15 +116,7 @@ export class AdminClient {
       throw new Error('Platform Admin API returned invalid restaurant collection format.');
     }
     const backendRestaurants = data.map((r: any) => this.base.mapBackendRestaurant(r));
-
-    backendRestaurants.forEach((fresh) => {
-      const idx = this.base.restaurants.findIndex((r) => r.id === fresh.id);
-      if (idx >= 0) {
-        this.base.restaurants[idx] = { ...this.base.restaurants[idx], ...fresh };
-      } else {
-        this.base.restaurants.push(fresh);
-      }
-    });
+    this.base.restaurants = backendRestaurants;
     this.base.saveDatabase();
 
     return backendRestaurants;

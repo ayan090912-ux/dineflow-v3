@@ -454,6 +454,9 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
   };
 
   const handleActivate = async (id: string) => {
+    if (isActionInProgress) return;
+    setIsActionInProgress(id);
+    const prevRestaurants = allRestaurants;
     setAllRestaurants((prev) =>
       prev.map((r) =>
         r.id === id ? { ...r, status: 'OPEN', lifecycleStatus: 'LIVE', isApproved: true } : r
@@ -463,49 +466,74 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
       await api.activateRestaurant(id);
       showSuccess('Restaurant Activated successfully.');
       closeModals();
+      await loadData(true);
     } catch (err: any) {
+      setAllRestaurants(prevRestaurants);
       alert(`Activation error: ${err.message}`);
+    } finally {
+      setIsActionInProgress(null);
     }
   };
 
   const handleDeactivate = async (id: string) => {
+    if (isActionInProgress) return;
+    setIsActionInProgress(id);
+    const prevRestaurants = allRestaurants;
     setAllRestaurants((prev) =>
       prev.map((r) =>
-        r.id === id ? { ...r, status: 'CLOSED' } : r
+        r.id === id ? { ...r, status: 'CLOSED', lifecycleStatus: 'DEACTIVATED', isApproved: false } : r
       )
     );
     try {
       await api.deactivateRestaurant(id, actionReason || 'Deactivated by Platform Admin.');
       showSuccess('Restaurant set to Inactive/Deactivated.');
       closeModals();
+      await loadData(true);
     } catch (err: any) {
+      setAllRestaurants(prevRestaurants);
       alert(`Deactivation error: ${err.message}`);
+    } finally {
+      setIsActionInProgress(null);
     }
   };
 
   const handleSuspend = async (id: string) => {
+    if (isActionInProgress) return;
+    setIsActionInProgress(id);
+    const prevRestaurants = allRestaurants;
     setAllRestaurants((prev) =>
       prev.map((r) =>
-        r.id === id ? { ...r, lifecycleStatus: 'SUSPENDED' } : r
+        r.id === id ? { ...r, lifecycleStatus: 'SUSPENDED', isApproved: false, status: 'CLOSED' } : r
       )
     );
     try {
       await api.suspendRestaurant(id, actionReason || 'Administrative Suspension');
       showSuccess('Account Suspended. Owner login disabled.');
       closeModals();
+      await loadData(true);
     } catch (err: any) {
+      setAllRestaurants(prevRestaurants);
       alert(`Suspension error: ${err.message}`);
+    } finally {
+      setIsActionInProgress(null);
     }
   };
 
   const handleDelete = async (id: string) => {
+    if (isActionInProgress) return;
+    setIsActionInProgress(id);
+    const prevRestaurants = allRestaurants;
     setAllRestaurants((prev) => prev.filter((r) => r.id !== id));
     try {
-      await api.deleteRestaurant(id);
-      showSuccess('Restaurant soft-deleted. Record retained in DB.');
+      await api.deleteRestaurant(id, actionReason || 'Soft-deleted by Platform Admin.');
+      showSuccess('Restaurant soft-deleted. Record removed from active directory.');
       closeModals();
+      await loadData(true);
     } catch (err: any) {
+      setAllRestaurants(prevRestaurants);
       alert(`Delete error: ${err.message}`);
+    } finally {
+      setIsActionInProgress(null);
     }
   };
 
@@ -557,12 +585,16 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
   );
 
   const filteredRestaurants = safeRestaurants.filter((r) => {
-    if (r.isDeleted) return false;
+    const isDeletedRecord = Boolean(r.isDeleted || r.lifecycleStatus === 'DELETED');
+    if (statusFilter === 'DELETED') {
+      if (!isDeletedRecord) return false;
+    } else if (isDeletedRecord) {
+      return false;
+    }
     if (statusFilter === 'LIVE' && !r.isApproved) return false;
     if (statusFilter === 'PENDING' && (r.isApproved || r.lifecycleStatus !== 'PENDING_APPROVAL')) return false;
     if (statusFilter === 'INACTIVE' && (r.status !== 'CLOSED' || r.lifecycleStatus === 'LIVE')) return false;
     if (statusFilter === 'SUSPENDED' && r.lifecycleStatus !== 'SUSPENDED') return false;
-    if (statusFilter === 'DELETED' && !r.isDeleted) return false;
 
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
@@ -1849,20 +1881,39 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
               )}
 
               {actionModal === 'DEACTIVATE' && (
-                <Button variant="outline" size="sm" onClick={() => handleDeactivate(selectedRestaurant.id)} className="border-amber-500/40 text-amber-400 hover:bg-amber-500/10">
-                  Confirm Deactivation
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={Boolean(isActionInProgress)}
+                  isLoading={isActionInProgress === selectedRestaurant.id}
+                  onClick={() => handleDeactivate(selectedRestaurant.id)}
+                  className="border-amber-500/40 text-amber-400 hover:bg-amber-500/10"
+                >
+                  {isActionInProgress === selectedRestaurant.id ? 'Deactivating...' : 'Confirm Deactivation'}
                 </Button>
               )}
 
               {actionModal === 'SUSPEND' && (
-                <Button variant="danger" size="sm" onClick={() => handleSuspend(selectedRestaurant.id)}>
-                  Suspend Account
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={Boolean(isActionInProgress)}
+                  isLoading={isActionInProgress === selectedRestaurant.id}
+                  onClick={() => handleSuspend(selectedRestaurant.id)}
+                >
+                  {isActionInProgress === selectedRestaurant.id ? 'Suspending...' : 'Suspend Account'}
                 </Button>
               )}
 
               {actionModal === 'DELETE' && (
-                <Button variant="danger" size="sm" onClick={() => handleDelete(selectedRestaurant.id)}>
-                  Soft-Delete Record
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={Boolean(isActionInProgress)}
+                  isLoading={isActionInProgress === selectedRestaurant.id}
+                  onClick={() => handleDelete(selectedRestaurant.id)}
+                >
+                  {isActionInProgress === selectedRestaurant.id ? 'Deleting...' : 'Soft-Delete Record'}
                 </Button>
               )}
 
