@@ -264,7 +264,14 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
           ownerEmail: event.ownerEmail,
         });
         loadData(true);
-      } else if (event.type === 'RestaurantStatusUpdated' || event.type === 'RESTAURANT_REJECTED' || event.type === 'RESTAURANT_DISMISSED') {
+      } else if (
+        event.type === 'RestaurantStatusUpdated' ||
+        event.type === 'RESTAURANT_REJECTED' ||
+        event.type === 'RESTAURANT_DISMISSED' ||
+        event.type === 'RESTAURANT_SUSPENDED' ||
+        event.type === 'RESTAURANT_DEACTIVATED' ||
+        event.type === 'RESTAURANT_DELETED'
+      ) {
         loadData(true);
       }
     });
@@ -283,10 +290,11 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
       }
 
       // Authoritative queries: Never silently swallow errors with catch(() => []) or catch(() => null)
-      const [s, orgs, allRests, logs, orders] = await Promise.all([
+      const [s, orgs, allRests, deletedRests, logs, orders] = await Promise.all([
         api.getPlatformStats(),
         api.getOrganizations(),
         api.getPlatformRestaurants(),
+        api.admin.getPlatformRestaurants('DELETED').catch(() => []),
         api.getAuditLogs(),
         api.getPlatformOrders(),
       ]);
@@ -294,7 +302,11 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
       if (s) setStats(s);
       if (orgs && Array.isArray(orgs)) setOrganizations(orgs);
       if (allRests && Array.isArray(allRests)) {
-        setAllRestaurants(allRests);
+        const combined = [
+          ...allRests,
+          ...(Array.isArray(deletedRests) ? deletedRests.map((d) => ({ ...d, isDeleted: true, lifecycleStatus: 'DELETED' })) : []),
+        ];
+        setAllRestaurants(combined);
         const pending = allRests.filter(
           (r) => !r.isDeleted && (r.lifecycleStatus === 'PENDING_APPROVAL' || (!r.isApproved && r.lifecycleStatus !== 'REJECTED' && r.lifecycleStatus !== 'ARCHIVED' && r.lifecycleStatus !== 'SUSPENDED'))
         );

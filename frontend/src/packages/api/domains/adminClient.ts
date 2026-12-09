@@ -102,8 +102,9 @@ export class AdminClient {
     return this.getPlatformRestaurants();
   }
 
-  async getPlatformRestaurants(): Promise<AdminRestaurant[]> {
-    const raw = await this.base.executeAdminRequest<any>('/admin/restaurants');
+  async getPlatformRestaurants(lifecycleStatus?: string): Promise<AdminRestaurant[]> {
+    const qs = lifecycleStatus ? `?lifecycle_status=${encodeURIComponent(lifecycleStatus)}` : '';
+    const raw = await this.base.executeAdminRequest<any>(`/admin/restaurants${qs}`);
     const data = Array.isArray(raw)
       ? raw
       : (raw && Array.isArray(raw.restaurants))
@@ -116,8 +117,10 @@ export class AdminClient {
       throw new Error('Platform Admin API returned invalid restaurant collection format.');
     }
     const backendRestaurants = data.map((r: any) => this.base.mapBackendRestaurant(r));
-    this.base.restaurants = backendRestaurants;
-    this.base.saveDatabase();
+    if (!lifecycleStatus) {
+      this.base.restaurants = backendRestaurants;
+      this.base.saveDatabase();
+    }
 
     return backendRestaurants;
   }
