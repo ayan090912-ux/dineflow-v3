@@ -10,6 +10,7 @@ from app.modules.demo.service import (
     ensure_demo_fresh,
     issue_demo_token,
     normalize_preset,
+    normalize_session_id,
     reset_demo_restaurant,
 )
 from app.modules.websocket.manager import ws_manager
@@ -78,16 +79,19 @@ async def broadcast_demo_reset(restaurant_id: str, reset_at: datetime):
 @router.get("/bootstrap")
 async def bootstrap_demo(
     preset: Optional[str] = Query("RESTAURANT"),
+    session: Optional[str] = Query(None, max_length=32),
     db: AsyncSession = Depends(get_db),
 ):
     norm_preset = normalize_preset(preset)
-    rest, reset_at, did_reset = await ensure_demo_fresh(db, norm_preset)
+    norm_session = normalize_session_id(session)
+    rest, reset_at, did_reset = await ensure_demo_fresh(db, norm_preset, norm_session)
     if did_reset:
         await broadcast_demo_reset(rest.id, reset_at)
     next_reset_at = reset_at + timedelta(seconds=DEMO_RESET_INTERVAL_SECONDS)
     now = datetime.now(timezone.utc)
     return {
         "restaurant": _serialize_demo_restaurant(rest, reset_at),
+        "demoSessionId": norm_session,
         "demoToken": issue_demo_token(rest.id),
         "demoOwnerUser": {
             "id": "demo-owner-1",
@@ -109,15 +113,18 @@ async def bootstrap_demo(
 @router.post("/reset")
 async def reset_demo(
     preset: Optional[str] = Query("RESTAURANT"),
+    session: Optional[str] = Query(None, max_length=32),
     db: AsyncSession = Depends(get_db),
 ):
     norm_preset = normalize_preset(preset)
-    rest, reset_at = await reset_demo_restaurant(db, norm_preset)
+    norm_session = normalize_session_id(session)
+    rest, reset_at = await reset_demo_restaurant(db, norm_preset, norm_session)
     await broadcast_demo_reset(rest.id, reset_at)
     next_reset_at = reset_at + timedelta(seconds=DEMO_RESET_INTERVAL_SECONDS)
     now = datetime.now(timezone.utc)
     return {
         "status": "reset",
+        "demoSessionId": norm_session,
         "restaurant": _serialize_demo_restaurant(rest, reset_at),
         "demoToken": issue_demo_token(rest.id),
         "demoLastResetAt": reset_at.isoformat(),

@@ -536,9 +536,9 @@ async def _business_day_rollover_daemon():
         await asyncio.sleep(60)
 
 async def _demo_auto_reset_daemon():
-    """Periodically check demo restaurants and reset them back to zero every 10 minutes."""
+    """Periodically check demo restaurants, reset every 10 minutes, and purge expired visitor sandboxes."""
     await asyncio.sleep(15)
-    from app.modules.demo.service import ensure_demo_fresh
+    from app.modules.demo.service import ensure_demo_fresh, cleanup_expired_demo_sandboxes
     from app.modules.demo.router import broadcast_demo_reset
     while True:
         try:
@@ -550,6 +550,10 @@ async def _demo_auto_reset_daemon():
                             await broadcast_demo_reset(rest.id, reset_at)
                     except Exception as demo_err:
                         print(f"[DEMO RESET DAEMON ERROR {preset_name}]:", demo_err)
+                try:
+                    await cleanup_expired_demo_sandboxes(session)
+                except Exception as gc_err:
+                    print("[DEMO SANDBOX GC ERROR]:", gc_err)
         except asyncio.CancelledError:
             break
         except Exception as loop_err:
