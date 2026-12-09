@@ -416,8 +416,8 @@ class RealTimeEventBus {
           this.pingInterval = null;
         }
 
-        // If closed with code 1008 (Unauthorized / token expired), attempt token refresh
-        if (event.code === 1008) {
+        // If closed with code 1008 (Unauthorized) or 1006 (handshake 403 on expired Firebase token), attempt token refresh
+        if (event.code === 1008 || (event.code === 1006 && (this.currentRole === 'PLATFORM_ADMIN' || this.currentRole === 'OWNER'))) {
           this.consecutiveAuthFailures++;
 
           // Attempt token refresh via provider first, then Firebase
