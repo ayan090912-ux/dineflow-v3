@@ -3636,5 +3636,51 @@ export class RestaurantClient {
       }
     );
   }
+
+  async suspendOwnerRestaurant(restaurantId: string, reason?: string): Promise<any> {
+    const res = await this.base.executeProtectedRequest<any>(
+      `/restaurants/${encodeURIComponent(restaurantId)}/suspend`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason || 'Paused by Restaurant Owner' }),
+      },
+      'OWNER'
+    );
+    const local = this.base.restaurants.find((r) => r.id === restaurantId);
+    if (local) {
+      local.lifecycleStatus = 'SUSPENDED';
+      local.status = 'CLOSED';
+    }
+    this.base.invalidateQueryCache();
+    return res;
+  }
+
+  async reactivateOwnerRestaurant(restaurantId: string): Promise<any> {
+    const res = await this.base.executeProtectedRequest<any>(
+      `/restaurants/${encodeURIComponent(restaurantId)}/reactivate`,
+      { method: 'POST' },
+      'OWNER'
+    );
+    const local = this.base.restaurants.find((r) => r.id === restaurantId);
+    if (local) {
+      local.lifecycleStatus = res.lifecycleStatus || 'LIVE';
+      local.status = 'OPEN';
+    }
+    this.base.invalidateQueryCache();
+    return res;
+  }
+
+  async deleteOwnerRestaurant(restaurantId: string, reason?: string): Promise<any> {
+    const qs = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+    const res = await this.base.executeProtectedRequest<any>(
+      `/restaurants/${encodeURIComponent(restaurantId)}${qs}`,
+      { method: 'DELETE' },
+      'OWNER'
+    );
+    this.base.restaurants = this.base.restaurants.filter((r) => r.id !== restaurantId);
+    this.base.invalidateQueryCache();
+    return res;
+  }
 }
 

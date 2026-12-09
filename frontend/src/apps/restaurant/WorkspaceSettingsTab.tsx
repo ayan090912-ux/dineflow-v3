@@ -33,6 +33,9 @@ import {
   X,
   Bell,
   Volume2,
+  PauseCircle,
+  PlayCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import { Button, Card, Badge } from '../../packages/ui';
 import { api } from '../../packages/api/client';
@@ -74,6 +77,55 @@ export const WorkspaceSettingsTab: React.FC<WorkspaceSettingsTabProps> = ({
   const [newTerminalType, setNewTerminalType] = useState('WAITER');
   const [newTerminalCode, setNewTerminalCode] = useState('');
   const [isSubmittingTerminal, setIsSubmittingTerminal] = useState(false);
+
+  const [isLifecycleSubmitting, setIsLifecycleSubmitting] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+
+  const isDemoVenue = Boolean((restaurant?.id || '').startsWith('demo-'));
+  const isSuspended = (restaurant?.lifecycleStatus || '').toUpperCase() === 'SUSPENDED';
+
+  const handleToggleSuspend = async () => {
+    if (!restaurant?.id || isDemoVenue) return;
+    setIsLifecycleSubmitting(true);
+    try {
+      if (isSuspended) {
+        await api.reactivateOwnerRestaurant(restaurant.id);
+        addToast('success', 'Restaurant Reactivated', `${restaurant.name} is now active again.`);
+      } else {
+        await api.suspendOwnerRestaurant(restaurant.id, 'Paused by Restaurant Owner');
+        addToast('info', 'Restaurant Suspended', `${restaurant.name} has been paused.`);
+      }
+      await onRefreshRestaurant();
+    } catch (err: any) {
+      addToast('error', 'Action Failed', err?.message || 'Could not update restaurant status.');
+    } finally {
+      setIsLifecycleSubmitting(false);
+    }
+  };
+
+  const handleDeleteRestaurant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!restaurant?.id || isDemoVenue) return;
+    if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
+      addToast('error', 'Confirmation Required', 'Please type DELETE to confirm.');
+      return;
+    }
+    setIsLifecycleSubmitting(true);
+    try {
+      await api.deleteOwnerRestaurant(restaurant.id, 'Deleted by Restaurant Owner');
+      addToast('success', 'Restaurant Deleted', `${restaurant.name} has been removed.`);
+      setShowDeleteModal(false);
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('dinely_active_restaurant_id');
+        window.location.href = '/hub';
+      }
+    } catch (err: any) {
+      addToast('error', 'Delete Failed', err?.message || 'Could not delete restaurant.');
+    } finally {
+      setIsLifecycleSubmitting(false);
+    }
+  };
   const [notificationPerm, setNotificationPerm] = useState<NotificationPermissionStatus>('default');
 
   useEffect(() => {
@@ -875,6 +927,137 @@ export const WorkspaceSettingsTab: React.FC<WorkspaceSettingsTabProps> = ({
           </p>
         </div>
       </div>
+
+      {/* Restaurant Lifecycle & Danger Zone */}
+      {!isDemoVenue && restaurant?.id && (
+        <div className="p-5 bg-[#12151b] border border-rose-500/25 rounded-xl space-y-4">
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white">Restaurant Lifecycle & Danger Zone</h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Temporarily pause ordering by suspending your venue, or permanently remove it from your workspace.
+                </p>
+              </div>
+            </div>
+            <Badge
+              variant="outline"
+              className={`text-[10px] font-mono ${
+                isSuspended
+                  ? 'border-amber-500/30 text-amber-300 bg-amber-500/10'
+                  : 'border-emerald-500/30 text-emerald-300 bg-emerald-500/10'
+              }`}
+            >
+              {isSuspended ? 'SUSPENDED' : (restaurant.lifecycleStatus || 'ACTIVE')}
+            </Badge>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-white/5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isLifecycleSubmitting}
+              onClick={handleToggleSuspend}
+              className={`flex items-center gap-1.5 ${
+                isSuspended
+                  ? 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10'
+                  : 'border-amber-500/40 text-amber-300 hover:bg-amber-500/10'
+              }`}
+            >
+              {isLifecycleSubmitting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : isSuspended ? (
+                <PlayCircle className="w-3.5 h-3.5" />
+              ) : (
+                <PauseCircle className="w-3.5 h-3.5" />
+              )}
+              {isSuspended ? 'Reactivate Restaurant' : 'Suspend Restaurant'}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isLifecycleSubmitting}
+              onClick={() => {
+                setDeleteConfirmText('');
+                setShowDeleteModal(true);
+              }}
+              className="border-rose-500/40 text-rose-400 hover:bg-rose-500/10 flex items-center gap-1.5"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Delete Restaurant
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && restaurant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="bg-[#12151b] border border-rose-500/30 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#1e232e] pb-3">
+              <div className="flex items-center gap-2.5 text-rose-400">
+                <AlertTriangle className="w-5 h-5" />
+                <h3 className="text-sm font-bold text-white">Delete {restaurant.name}?</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(false)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-300 leading-relaxed">
+              This will deactivate <span className="font-semibold text-white">{restaurant.name}</span> and remove it from your Business Hub. Historical financial & order records remain safely archived.
+            </p>
+
+            <form onSubmit={handleDeleteRestaurant} className="space-y-4 text-xs">
+              <div className="space-y-1.5">
+                <label className="text-slate-300 font-medium">
+                  Type <span className="font-mono font-bold text-rose-400">DELETE</span> to confirm
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="DELETE"
+                  className="w-full px-3 py-2 bg-[#0a0c10] border border-[#1e232e] rounded-lg text-white font-mono uppercase focus:outline-none focus:border-rose-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#1e232e]">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowDeleteModal(false)}
+                  className="border-[#2a303c] text-slate-300"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  disabled={isLifecycleSubmitting || deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
+                  className="bg-rose-600 hover:bg-rose-500 text-white font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  {isLifecycleSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  Confirm Delete
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
