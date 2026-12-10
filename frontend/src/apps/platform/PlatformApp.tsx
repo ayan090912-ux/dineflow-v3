@@ -80,7 +80,7 @@ interface PlatformAppProps {
 }
 
 export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'pending' | 'wedding_requests' | 'restaurants' | 'orgs' | 'tickets' | 'audit'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'pending' | 'wedding_requests' | 'restaurants' | 'orgs' | 'tickets' | 'demo_visitors' | 'audit'>('dashboard');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'LIVE' | 'PENDING' | 'INACTIVE' | 'SUSPENDED' | 'DELETED'>('ALL');
   
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -88,6 +88,18 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
   const [allRestaurants, setAllRestaurants] = useState<AdminRestaurant[]>([]);
   const [allOrders, setAllOrders] = useState<AdminOrder[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [demoVisitors, setDemoVisitors] = useState<Array<{
+    id: string;
+    sessionId: string;
+    name: string;
+    email?: string | null;
+    phone?: string | null;
+    restaurantName?: string | null;
+    authProvider: string;
+    preset?: string | null;
+    ipAddress?: string | null;
+    loggedInAt?: string | null;
+  }>>([]);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [queueState, setQueueState] = useState<AdminState>('AUTHENTICATING');
@@ -290,17 +302,19 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
       }
 
       // Authoritative queries: Never silently swallow errors with catch(() => []) or catch(() => null)
-      const [s, orgs, allRests, deletedRests, logs, orders] = await Promise.all([
+      const [s, orgs, allRests, deletedRests, logs, orders, visitors] = await Promise.all([
         api.getPlatformStats(),
         api.getOrganizations(),
         api.getPlatformRestaurants(),
         api.admin.getPlatformRestaurants('DELETED').catch(() => []),
         api.getAuditLogs(),
         api.getPlatformOrders(),
+        api.admin.getDemoVisitors().catch(() => []),
       ]);
 
       if (s) setStats(s);
       if (orgs && Array.isArray(orgs)) setOrganizations(orgs);
+      if (Array.isArray(visitors)) setDemoVisitors(visitors);
       if (allRests && Array.isArray(allRests)) {
         const combined = [
           ...allRests,
@@ -740,6 +754,12 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
               { id: 'restaurants', label: 'All Restaurants', icon: <Utensils className="w-4 h-4" /> },
               { id: 'orgs', label: 'Tenant Organizations', icon: <Building2 className="w-4 h-4" /> },
               { id: 'tickets', label: 'Support', icon: <LifeBuoy className="w-4 h-4" /> },
+              {
+                id: 'demo_visitors',
+                label: 'Demo Visitors',
+                icon: <Users className="w-4 h-4 text-emerald-400" />,
+                badge: demoVisitors.length > 0 ? demoVisitors.length : undefined,
+              },
               { id: 'audit', label: 'Security Audit', icon: <ShieldAlert className="w-4 h-4" /> },
             ].map((item) => (
               <button
@@ -880,6 +900,7 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
               {activeTab === 'restaurants' && 'Restaurant Outlet Directory'}
               {activeTab === 'orgs' && 'Tenant Organizations'}
               {activeTab === 'tickets' && 'Support Tickets & Inquiries'}
+              {activeTab === 'demo_visitors' && 'Live Demo Visitors & Leads'}
               {activeTab === 'audit' && 'Security Audit Logs'}
             </h2>
           </div>
@@ -1603,6 +1624,80 @@ export const PlatformApp: React.FC<PlatformAppProps> = ({ onLogout }) => {
         {/* TAB: WEDDING REQUESTS */}
         {activeTab === 'wedding_requests' && (
           <WeddingRequestsTab />
+        )}
+
+        {/* TAB: DEMO VISITORS */}
+        {activeTab === 'demo_visitors' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-white">Live Demo Visitors ({demoVisitors.length})</h3>
+                <p className="text-xs text-white/50">
+                  Everyone who signed in to explore the interactive Restaurant &amp; Food Cart OS demo
+                </p>
+              </div>
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Search visitor name, email, phone, or brand..."
+                className="w-full sm:w-72"
+              />
+            </div>
+
+            <div className="bg-[#0e1117] border border-white/[0.08] rounded-xl overflow-hidden">
+              {demoVisitors.length === 0 ? (
+                <div className="p-10 text-center text-xs text-white/45">
+                  No demo visitor logins recorded yet.
+                </div>
+              ) : (
+                <div className="divide-y divide-white/[0.06]">
+                  {demoVisitors
+                    .filter((v) => {
+                      if (!searchQuery.trim()) return true;
+                      const q = searchQuery.toLowerCase();
+                      return (
+                        (v.name || '').toLowerCase().includes(q) ||
+                        (v.email || '').toLowerCase().includes(q) ||
+                        (v.phone || '').toLowerCase().includes(q) ||
+                        (v.restaurantName || '').toLowerCase().includes(q) ||
+                        (v.sessionId || '').toLowerCase().includes(q)
+                      );
+                    })
+                    .map((v) => (
+                      <div key={v.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.02]">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm font-semibold text-white">{v.name}</span>
+                            <Badge variant={v.authProvider === 'GOOGLE' ? 'info' : 'warning'} className="text-[10px]">
+                              {v.authProvider === 'GOOGLE' ? 'Google Sign-In' : 'Form Login'}
+                            </Badge>
+                            {v.preset && (
+                              <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-300">
+                                {v.preset}
+                              </Badge>
+                            )}
+                            <span className="text-[10px] font-mono text-white/45">Sandbox #{v.sessionId}</span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">
+                            {v.email && <span>Email: <span className="text-white/85">{v.email}</span></span>}
+                            {v.phone && <span>Phone: <span className="text-white/85">{v.phone}</span></span>}
+                            {v.restaurantName && <span>Brand: <span className="text-amber-300">{v.restaurantName}</span></span>}
+                          </div>
+                        </div>
+                        <div className="text-left sm:text-right shrink-0 space-y-0.5">
+                          <p className="text-[11px] font-mono text-white/60">
+                            {v.loggedInAt ? new Date(v.loggedInAt).toLocaleString() : 'Just now'}
+                          </p>
+                          {v.ipAddress && (
+                            <p className="text-[10px] font-mono text-white/35">IP: {v.ipAddress}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          </div>
         )}
 
         {/* TAB 6: AUDIT LOGS */}

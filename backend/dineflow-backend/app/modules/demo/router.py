@@ -1,10 +1,14 @@
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database.connection import get_db
+from app.modules.demo.models import DemoVisitorLog
 from app.modules.demo.service import (
     DEMO_RESET_INTERVAL_SECONDS,
     ensure_demo_fresh,
@@ -16,6 +20,15 @@ from app.modules.demo.service import (
 from app.modules.websocket.manager import ws_manager
 
 router = APIRouter()
+
+
+class DemoLoginRequest(BaseModel):
+    session_id: Optional[str] = None
+    name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    restaurant_name: Optional[str] = None
+    firebase_id_token: Optional[str] = None
 
 
 def _serialize_demo_restaurant(rest, reset_at: datetime) -> dict:
@@ -76,6 +89,88 @@ async def broadcast_demo_reset(restaurant_id: str, reset_at: datetime):
         pass
 
 
+@router.post("/login")
+async def demo_visitor_login(
+    payload: DemoLoginRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Record a demo visitor's login details for the Platform Admin terminal and initialize their sandbox session."""
+    raw_sid = (payload.session_id or "").strip() or uuid.uuid4().hex[:8]
+    norm_session = normalize_session_id(raw_sid)
+    if norm_session == "01":
+        norm_session = uuid.uuid4().hex[:8]
+
+    visitor_name = " ".join((payload.name or "").strip().split())[:120]
+    visitor_email = (payload.email or "").strip().lower()[:180] or None
+    visitor_phone = (payload.phone or "").strip()[:40] or None
+    restaurant_name = " ".join((payload.restaurant_name or "").strip().split())[:160] or None
+    auth_provider = "FORM"
+
+    if payload.firebase_id_token:
+        try:
+            from app.core.security.firebase import verify_firebase_id_token
+            claims = verify_firebase_id_token(payload.firebase_id_token)
+            auth_provider = "GOOGLE"
+            visitor_email = (claims.get("email") or visitor_email or "").strip().lower()[:180] or None
+            if not visitor_name:
+                visitor_name = (claims.get("name") or (visitor_email.split("@")[0] if visitor_email else "Google User")).strip()[:120]
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired Google sign-in token.",
+            )
+    else:
+        if len(visitor_name) < 2:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Please enter your full name to access the live demo.",
+            )
+        if not visitor_email and not visitor_phone:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Please enter your email address or phone number to access the live demo.",
+            )
+
+    client_ip = (
+        request.headers.get("cf-connecting-ip")
+        or request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "127.0.0.1")
+    )
+    user_agent = (request.headers.get("user-agent") or "")[:500]
+    now = datetime.now(timezone.utc)
+
+    log_entry = DemoVisitorLog(
+        id=f"dlog-{uuid.uuid4().hex[:12]}",
+        session_id=norm_session,
+        visitor_name=visitor_name,
+        visitor_email=visitor_email,
+        visitor_phone=visitor_phone,
+        restaurant_name=restaurant_name,
+        auth_provider=auth_provider,
+        preset=None,
+        ip_address=client_ip,
+        user_agent=user_agent,
+        logged_in_at=now,
+    )
+    db.add(log_entry)
+    await db.commit()
+
+    return {
+        "status": "ok",
+        "sessionId": norm_session,
+        "visitor": {
+            "id": log_entry.id,
+            "name": visitor_name,
+            "email": visitor_email,
+            "phone": visitor_phone,
+            "restaurantName": restaurant_name,
+            "authProvider": auth_provider,
+            "loggedInAt": now.isoformat(),
+        },
+    }
+
+
 @router.get("/bootstrap")
 async def bootstrap_demo(
     preset: Optional[str] = Query("RESTAURANT"),
@@ -86,6 +181,17 @@ async def bootstrap_demo(
     norm_preset = normalize_preset(preset)
     norm_session = normalize_session_id(session)
     rest, reset_at, did_reset = await ensure_demo_fresh(db, norm_preset, norm_session)
+    if norm_session != "01":
+        res_log = await db.execute(
+            select(DemoVisitorLog)
+            .where(DemoVisitorLog.session_id == norm_session)
+            .order_by(DemoVisitorLog.logged_in_at.desc())
+            .limit(1)
+        )
+        latest_log = res_log.scalar_one_or_none()
+        if latest_log and not latest_log.preset:
+            latest_log.preset = norm_preset
+            await db.commit()
     if did_reset:
         await broadcast_demo_reset(rest.id, reset_at)
     next_reset_at = reset_at + timedelta(seconds=DEMO_RESET_INTERVAL_SECONDS)

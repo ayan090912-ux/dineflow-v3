@@ -102,3 +102,49 @@ async def test_concurrent_visitors_get_isolated_demo_sandboxes():
         async with AsyncSessionLocal() as db:
             purged = await cleanup_expired_demo_sandboxes(db, ttl_seconds=-1)
             assert purged >= 2
+
+
+@pytest.mark.asyncio
+async def test_demo_visitor_login_and_admin_tracking():
+    from unittest.mock import patch
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        # Missing name/contact -> 422
+        bad = await client.post("/api/v1/demo/login", json={"name": "A"})
+        assert bad.status_code == 422
+
+        # Valid login -> 200 and persisted
+        ok = await client.post(
+            "/api/v1/demo/login",
+            json={
+                "session_id": "lead7788",
+                "name": "Rahul Sharma",
+                "email": "rahul@spiceroute.in",
+                "phone": "+91 98765 43210",
+                "restaurant_name": "Spice Route Bistro",
+            },
+        )
+        assert ok.status_code == 200
+        assert ok.json()["sessionId"] == "lead7788"
+
+        # Bootstrap attaches preset to the visitor log
+        boot = await client.get("/api/v1/demo/bootstrap?preset=FOOD_CART&session=lead7788")
+        assert boot.status_code == 200
+
+        # Platform Admin can view the visitor in /api/v1/admin/demo-visitors
+        with patch(
+            "app.core.security.rbac.verify_firebase_id_token",
+            return_value={"uid": "admin1", "email": "ayan090912@gmail.com", "email_verified": True},
+        ):
+            adm = await client.get(
+                "/api/v1/admin/demo-visitors",
+                headers={"Authorization": "Bearer fake-admin-token"},
+            )
+            assert adm.status_code == 200
+            visitors = adm.json()
+            match = next((v for v in visitors if v["sessionId"] == "lead7788"), None)
+            assert match is not None
+            assert match["name"] == "Rahul Sharma"
+            assert match["email"] == "rahul@spiceroute.in"
+            assert match["restaurantName"] == "Spice Route Bistro"
+            assert match["preset"] == "FOOD_CART"

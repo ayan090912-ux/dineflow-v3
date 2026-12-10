@@ -21,6 +21,7 @@ import { api } from '../../packages/api/client';
 import { getApiBaseUrl } from '../../packages/api/core/helpers';
 import { realtimeBus } from '../../packages/api/realtime';
 import { Restaurant } from '../../packages/types';
+import { signInWithGoogle } from '../../packages/auth/firebase';
 import {
   DemoPresetType,
   installDemoEnvironment,
@@ -109,6 +110,16 @@ const VENUE_OPTIONS: Array<{
 
 const DEMO_SESSION_STORAGE_KEY = 'dinely_demo_session_id';
 const DEMO_GUEST_NAME_KEY = 'dinely_demo_guest_name';
+const DEMO_VISITOR_STORAGE_KEY = 'dinely_demo_visitor';
+
+interface DemoVisitorProfile {
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  restaurantName?: string | null;
+  authProvider: string;
+  loggedInAt: string;
+}
 
 function generateFreshDemoSessionId(): string {
   return (
@@ -204,7 +215,21 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     initialParams.current.table
   );
   const [sessionKey, setSessionKey] = useState<number>(1);
-  const [resetNotice, setResetNotice] = useState<string | null>(null);
+  const [demoVisitor, setDemoVisitor] = useState<DemoVisitorProfile | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = sessionStorage.getItem(DEMO_VISITOR_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loginName, setLoginName] = useState<string>(() => demoGuestName || '');
+  const [loginEmail, setLoginEmail] = useState<string>('');
+  const [loginPhone, setLoginPhone] = useState<string>('');
+  const [loginRestaurantName, setLoginRestaurantName] = useState<string>('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
 
   const bootstrapBackendDemo = useCallback(async (preset: DemoPresetType, forceReset = false): Promise<Restaurant> => {
     try {
@@ -251,8 +276,14 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     return localRest;
   }, [demoSessionId, demoGuestName]);
 
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
+
   useEffect(() => {
     if (!initialParams.current.preset) return;
+    if (!demoVisitor && initialParams.current.view !== 'customer') {
+      setIsBootstrapping(false);
+      return;
+    }
     let cancelled = false;
     setIsBootstrapping(true);
     bootstrapBackendDemo(initialParams.current.preset).then((rest) => {
@@ -263,7 +294,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [bootstrapBackendDemo]);
+  }, [bootstrapBackendDemo, demoVisitor]);
 
   useEffect(() => {
     if (!selectedPreset || !demoNextResetAt) return;
@@ -376,17 +407,110 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     if (typeof window !== 'undefined') {
       try {
         sessionStorage.removeItem('dinely_demo_token');
+        sessionStorage.removeItem(DEMO_VISITOR_STORAGE_KEY);
+        sessionStorage.removeItem(DEMO_GUEST_NAME_KEY);
         sessionStorage.setItem(DEMO_SESSION_STORAGE_KEY, freshId);
       } catch {}
     }
+    setDemoVisitor(null);
+    setDemoGuestName('');
+    setLoginName('');
+    setLoginEmail('');
+    setLoginPhone('');
+    setLoginRestaurantName('');
     setDemoSessionId(freshId);
     syncDemoUrl(null, 'owner');
     setSelectedPreset(null);
     setDemoRestaurant(null);
     setActiveView('owner');
-    setResetNotice('Logged out of demo session. Ready for a fresh sandbox.');
+    setResetNotice('Logged out of demo session. Sign in to start a fresh sandbox.');
     setTimeout(() => setResetNotice(null), 4000);
   }, [syncDemoUrl]);
+
+  const submitDemoLogin = useCallback(
+    async (payload: {
+      name?: string;
+      email?: string;
+      phone?: string;
+      restaurant_name?: string;
+      firebase_id_token?: string;
+    }) => {
+      setLoginError(null);
+      setIsLoggingIn(true);
+      try {
+        const apiBase = getApiBaseUrl();
+        const res = await fetch(`${apiBase}/demo/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            session_id: demoSessionId,
+            ...payload,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.detail || 'Could not sign in to Demo.');
+        }
+        const resolvedSid = data.sessionId || demoSessionId;
+        const visitor: DemoVisitorProfile = data.visitor;
+        if (typeof window !== 'undefined') {
+          try {
+            sessionStorage.setItem(DEMO_SESSION_STORAGE_KEY, resolvedSid);
+            sessionStorage.setItem(DEMO_VISITOR_STORAGE_KEY, JSON.stringify(visitor));
+            if (visitor?.name) {
+              sessionStorage.setItem(DEMO_GUEST_NAME_KEY, visitor.name);
+            }
+          } catch {}
+        }
+        setDemoSessionId(resolvedSid);
+        if (visitor?.name) setDemoGuestName(visitor.name);
+        setDemoVisitor(visitor);
+      } catch (err: any) {
+        setLoginError(err?.message || 'Demo login failed. Please try again.');
+      } finally {
+        setIsLoggingIn(false);
+      }
+    },
+    [demoSessionId]
+  );
+
+  const handleDemoFormLogin = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (loginName.trim().length < 2) {
+        setLoginError('Please enter your full name.');
+        return;
+      }
+      if (!loginEmail.trim() && !loginPhone.trim()) {
+        setLoginError('Please enter your email address or phone number.');
+        return;
+      }
+      await submitDemoLogin({
+        name: loginName.trim(),
+        email: loginEmail.trim() || undefined,
+        phone: loginPhone.trim() || undefined,
+        restaurant_name: loginRestaurantName.trim() || undefined,
+      });
+    },
+    [loginName, loginEmail, loginPhone, loginRestaurantName, submitDemoLogin]
+  );
+
+  const handleDemoGoogleLogin = useCallback(async () => {
+    setLoginError(null);
+    setIsLoggingIn(true);
+    try {
+      const fb = await signInWithGoogle();
+      await submitDemoLogin({
+        firebase_id_token: fb.idToken,
+        name: fb.displayName || undefined,
+        email: fb.email || undefined,
+        restaurant_name: loginRestaurantName.trim() || undefined,
+      });
+    } catch (err: any) {
+      setLoginError(err?.message || 'Google sign-in was cancelled or failed.');
+      setIsLoggingIn(false);
+    }
+  }, [loginRestaurantName, submitDemoLogin]);
 
   // Keep demo state synced across browser tabs (e.g. scanning QR in a new tab)
   useEffect(() => {
@@ -439,7 +563,151 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     );
   }
 
-  // ── 1. Venue Type Picker Screen ─────────────────────────────────────────────
+  // ── 1. Demo Access Login Gate (Required before entering sandbox, except direct QR customer view) ──
+  if (!demoVisitor && activeView !== 'customer') {
+    return (
+      <div className="min-h-screen bg-[#07080C] text-white flex flex-col relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+          style={{
+            background:
+              'radial-gradient(60% 45% at 50% 0%, rgba(245, 158, 11, 0.08) 0%, transparent 70%), radial-gradient(45% 40% at 85% 95%, rgba(16, 185, 129, 0.07) 0%, transparent 70%)',
+          }}
+        />
+        <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#090B10]/65 backdrop-blur-2xl">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => {
+                  restoreDemoEnvironment();
+                  if (onBack) onBack();
+                  else onNavigate?.('/');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-white/75 hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] transition-all cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Back
+              </button>
+              <div className="h-4 w-px bg-white/10" />
+              <DinelyLogo size="sm" />
+            </div>
+            <span className="text-[11px] font-mono text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 rounded-full">
+              Private Sandbox #{demoSessionId}
+            </span>
+          </div>
+        </header>
+
+        <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-12">
+          <div className="w-full max-w-md rounded-3xl border border-white/[0.11] bg-white/[0.04] backdrop-blur-2xl shadow-[0_24px_60px_-15px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.1)] p-7 space-y-6">
+            <div className="text-center space-y-2">
+              <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center mx-auto">
+                <UserCheck className="w-5 h-5 text-amber-300" />
+              </div>
+              <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-amber-300/85">
+                Interactive Demo Access
+              </p>
+              <h1 className="text-2xl font-semibold tracking-tight text-white">
+                Sign in to launch your demo
+              </h1>
+              <p className="text-xs text-white/60 leading-relaxed">
+                Get your own isolated Restaurant &amp; Food Cart OS sandbox. Your changes stay completely private.
+              </p>
+            </div>
+
+            {resetNotice && (
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300 text-center">
+                {resetNotice}
+              </div>
+            )}
+
+            {loginError && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 text-center">
+                {loginError}
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={isLoggingIn}
+              onClick={handleDemoGoogleLogin}
+              className="w-full py-2.5 px-4 rounded-xl bg-white text-slate-950 hover:bg-slate-100 font-semibold text-xs flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-50"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.5 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.14H1.02v3.14C3.03 21.15 7.21 24 12 24Z" />
+                <path fill="#FBBC05" d="M5.03 14.03c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.17H1.02A11.98 11.98 0 0 0 0 11.67c0 1.94.46 3.77 1.02 5.5l4.01-3.14Z" />
+                <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.03 2.85 1.02 7.17l4.01 3.14c.98-2.95 3.73-5.56 6.97-5.56Z" />
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <div className="flex items-center gap-3 text-[11px] text-white/35">
+              <div className="h-px flex-1 bg-white/10" />
+              <span>or enter details</span>
+              <div className="h-px flex-1 bg-white/10" />
+            </div>
+
+            <form onSubmit={handleDemoFormLogin} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-white/70 font-medium mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={loginName}
+                  onChange={(e) => setLoginName(e.target.value)}
+                  placeholder="e.g. Rahul Sharma"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white placeholder:text-white/35 focus:outline-none focus:border-amber-400/60"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-white/70 font-medium mb-1">Phone / WhatsApp</label>
+                  <input
+                    type="tel"
+                    value={loginPhone}
+                    onChange={(e) => setLoginPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white placeholder:text-white/35 focus:outline-none focus:border-amber-400/60"
+                  />
+                </div>
+                <div>
+                  <label className="block text-white/70 font-medium mb-1">Email Address</label>
+                  <input
+                    type="email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="you@restaurant.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white placeholder:text-white/35 focus:outline-none focus:border-amber-400/60"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-white/70 font-medium mb-1">Restaurant / Brand Name (Optional)</label>
+                <input
+                  type="text"
+                  value={loginRestaurantName}
+                  onChange={(e) => setLoginRestaurantName(e.target.value)}
+                  placeholder="e.g. Spice Route Bistro"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white placeholder:text-white/35 focus:outline-none focus:border-amber-400/60"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isLoggingIn}
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 mt-1"
+              >
+                <span>{isLoggingIn ? 'Starting Sandbox...' : 'Unlock Live Demo'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // ── 2. Venue Type Picker Screen ─────────────────────────────────────────────
   if (!selectedPreset || !demoRestaurant) {
     return (
       <div className="min-h-screen bg-[#07080C] text-white flex flex-col relative overflow-hidden">
@@ -499,42 +767,24 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
               place test orders straight to Kitchen &amp; Waiter terminals without affecting anyone else.
             </p>
 
-            {/* Demo Sandbox Login / Session Card */}
-            <div className="mt-7 max-w-md mx-auto rounded-2xl border border-white/[0.1] bg-white/[0.03] backdrop-blur-xl p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              <div className="flex items-center gap-2 flex-1 px-2.5 py-1.5 rounded-xl bg-black/30 border border-white/[0.06]">
+            {/* Demo Sandbox Session Bar */}
+            <div className="mt-7 max-w-lg mx-auto rounded-2xl border border-white/[0.1] bg-white/[0.03] backdrop-blur-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 text-xs text-white/80">
                 <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                <input
-                  type="text"
-                  maxLength={32}
-                  value={demoGuestName}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setDemoGuestName(val);
-                    try {
-                      sessionStorage.setItem(DEMO_GUEST_NAME_KEY, val);
-                    } catch {}
-                  }}
-                  placeholder="Your name (optional demo login)"
-                  className="w-full bg-transparent text-xs text-white placeholder:text-white/40 focus:outline-none"
-                />
+                <span className="font-medium truncate max-w-[180px]">{demoVisitor?.name || demoGuestName || 'Guest'}</span>
+                {demoVisitor?.email && <span className="text-white/45 hidden sm:inline">({demoVisitor.email})</span>}
               </div>
-              <div className="flex items-center justify-between sm:justify-end gap-2 px-1">
+              <div className="flex items-center gap-2">
                 <span className="text-[11px] font-mono text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full whitespace-nowrap">
                   Sandbox #{demoSessionId}
                 </span>
                 <button
                   type="button"
-                  onClick={() => {
-                    const freshId = generateFreshDemoSessionId();
-                    try {
-                      sessionStorage.setItem(DEMO_SESSION_STORAGE_KEY, freshId);
-                    } catch {}
-                    setDemoSessionId(freshId);
-                  }}
-                  title="Start a brand-new isolated demo session"
-                  className="text-[11px] font-medium text-white/65 hover:text-white px-2 py-1 rounded-lg hover:bg-white/[0.08] transition-colors cursor-pointer whitespace-nowrap"
+                  onClick={handleDemoLogout}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-300 hover:text-rose-200 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  New Session
+                  <LogOut className="w-3 h-3" />
+                  <span>Log Out</span>
                 </button>
               </div>
             </div>

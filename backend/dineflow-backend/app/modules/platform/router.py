@@ -1038,3 +1038,34 @@ async def get_platform_audit_logs(
     Retrieves secure Platform Admin audit logs.
     """
     return AdminAuditLogger.get_logs()
+
+
+@router.get("/demo-visitors")
+async def get_demo_visitors(
+    admin_claims: Dict[str, Any] = Depends(require_platform_admin),
+    db: AsyncSession = Depends(get_db),
+) -> List[Dict[str, Any]]:
+    """List visitors who logged in to view the live Dinely Demo."""
+    from app.modules.demo.models import DemoVisitorLog
+
+    res = await db.execute(
+        select(DemoVisitorLog)
+        .order_by(DemoVisitorLog.logged_in_at.desc())
+        .limit(200)
+    )
+    rows = res.scalars().all()
+    return [
+        {
+            "id": row.id,
+            "sessionId": row.session_id,
+            "name": row.visitor_name,
+            "email": row.visitor_email,
+            "phone": row.visitor_phone,
+            "restaurantName": row.restaurant_name,
+            "authProvider": row.auth_provider,
+            "preset": row.preset,
+            "ipAddress": row.ip_address,
+            "loggedInAt": row.logged_in_at.isoformat() if row.logged_in_at else None,
+        }
+        for row in rows
+    ]

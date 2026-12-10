@@ -23,6 +23,7 @@ RATE_LIMIT_RULES: List[Tuple[str, str, int, int]] = [
     ("GET", "/api/v1/restaurants/check-slug", 30, 60),
     ("POST", "/api/v1/restaurants", 5, 60),
     ("GET", "/api/v1/demo/bootstrap", 30, 60),
+    ("POST", "/api/v1/demo/login", 20, 60),
     ("POST", "/api/v1/demo/reset", 10, 60),
     # 3. Controlled Table & Floor Operations
     ("POST", "/api/v1/tables", 20, 60),

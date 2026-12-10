@@ -393,4 +393,20 @@ export class AdminClient {
     await delay(100);
     return [...this.base.auditLogs];
   }
+
+  async getDemoVisitors(): Promise<Array<{
+    id: string;
+    sessionId: string;
+    name: string;
+    email?: string | null;
+    phone?: string | null;
+    restaurantName?: string | null;
+    authProvider: string;
+    preset?: string | null;
+    ipAddress?: string | null;
+    loggedInAt?: string | null;
+  }>> {
+    const data = await this.base.executeAdminRequest<any[]>('/admin/demo-visitors');
+    return Array.isArray(data) ? data : [];
+  }
 }
