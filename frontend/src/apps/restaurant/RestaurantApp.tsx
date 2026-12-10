@@ -7425,7 +7425,7 @@ export const RestaurantApp: React.FC<RestaurantAppProps> = ({
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
                     {selectedBillDetails.paymentStatus === 'PAID' ? 'Total Paid' : 'Total Payable'}
                   </span>
-                  <span className="text-lg font-black font-mono text-emerald-400">
+                  <span className="text-2xl font-semibold font-mono tabular-nums tracking-tight text-emerald-400">
                     {formatCurrency(selectedBillDetails.grandTotal, theme.currency || 'INR (₹)')}
                   </span>
                 </div>

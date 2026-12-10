@@ -30,13 +30,13 @@ export function Table<T>({
 }: TableProps<T>) {
   return (
     <div className={twMerge('w-full overflow-x-auto rounded-xl border border-[#1e232e] bg-[#0e1117] shadow-xs font-sans', className)}>
-      <table className="w-full min-w-[620px] text-left border-collapse text-xs">
+      <table className="w-full min-w-[620px] text-left border-collapse text-sm tabular-nums">
         <thead>
           <tr className="border-b border-[#1e232e] bg-[#12151b]">
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={twMerge('px-4 py-3 font-mono font-medium text-[10px] text-slate-400 uppercase tracking-wider', col.className)}
+                className={twMerge('px-4 py-3 font-semibold text-xs text-slate-400 uppercase tracking-wider', col.className)}
               >
                 {col.header}
               </th>

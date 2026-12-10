@@ -2131,7 +2131,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string; restaurantId?: string
                             <span className="hidden sm:inline">HOOKAH</span>
                           </span>
                         )}
-                        <h3 className={`text-[15px] sm:text-base font-bold tracking-tight truncate ${isWeddingCelebration ? 'text-[#241C14] font-serif' : 'text-white font-display'}`}>{item.name}</h3>
+                        <h3 className={`text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 ${isWeddingCelebration ? 'text-[#241C14] font-serif' : 'text-white font-display'}`}>{item.name}</h3>
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
@@ -2146,7 +2146,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string; restaurantId?: string
                     {item.brand && (
                       <p className={`text-[10px] font-mono mt-0.5 truncate uppercase tracking-wider ${isWeddingCelebration ? 'text-[#9A6715]' : 'text-amber-300/90'}`}>{item.brand}</p>
                     )}
-                    <p className={`text-[11px] sm:text-xs line-clamp-2 mt-1 leading-relaxed font-normal ${isWeddingCelebration ? 'text-[#6E5B45]' : 'text-white/65'}`}>{item.description}</p>
+                    <p className={`text-xs sm:text-[13px] line-clamp-2 mt-1 leading-relaxed font-normal ${isWeddingCelebration ? 'text-[#6E5B45]' : 'text-white/65'}`}>{item.description}</p>
                     {(item.glassSize || item.bottleSize) && (
                       <p className={`text-[10px] font-mono mt-0.5 truncate ${isWeddingCelebration ? 'text-[#8E7A60]' : 'text-white/45'}`}>
                         Serving: {item.glassSize || item.bottleSize}
@@ -2162,7 +2162,7 @@ export const CustomerApp: React.FC<{ tableNumber?: string; restaurantId?: string
                         Complimentary
                       </span>
                     ) : (
-                      <span className="text-sm sm:text-base font-mono font-black text-amber-300 shrink-0 tracking-tight drop-shadow-[0_1px_6px_rgba(245,158,11,0.35)]">
+                      <span className="text-[15px] sm:text-base font-mono font-semibold tabular-nums text-amber-300 shrink-0 tracking-tight drop-shadow-[0_1px_6px_rgba(245,158,11,0.35)]">
                         {formatPrice(item.price)}
                       </span>
                     )}

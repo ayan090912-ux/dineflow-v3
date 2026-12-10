@@ -173,7 +173,7 @@ const CookingCountdown: React.FC<CookingCountdownProps> = React.memo(({ order, o
             {timerData.hasEta ? 'Prep Countdown' : 'Kitchen Active'}
           </span>
           <div
-            className={`font-mono ${timerData.hasEta ? 'text-xl font-bold tracking-tight' : 'text-sm font-semibold'} ${
+            className={`font-mono tabular-nums ${timerData.hasEta ? 'text-2xl sm:text-[28px] font-semibold tracking-tight leading-none' : 'text-sm font-semibold'} ${
               timerData.isOverdue ? 'text-rose-400' : timerData.hasEta ? 'text-emerald-400' : 'text-sky-300'
             }`}
           >
