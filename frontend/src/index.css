@@ -2,8 +2,8 @@
 
 @layer base {
   :root {
-    --font-sans: 'Inter Variable', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-display: 'Inter Variable', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     --color-bg-canvas: #0b0d11;
@@ -59,11 +59,14 @@
 
   body {
     font-family: var(--font-sans);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     background-color: var(--color-bg-canvas);
     color: #f3f4f6;
     line-height: 1.5;
     letter-spacing: -0.011em;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -112,8 +115,8 @@
   }
 
   .text-menu-body {
-    font-size: 0.9375rem; /* 15px */
-    line-height: 1.55;
+    font-size: 1rem; /* 16px */
+    line-height: 1.5;
   }
 
   .text-form-input {

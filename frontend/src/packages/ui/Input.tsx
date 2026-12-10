@@ -34,7 +34,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             className={twMerge(
               clsx(
-                'w-full bg-[#0b0d12] text-white text-[15px] leading-snug rounded-lg border border-[#232836] transition-colors placeholder:text-slate-500 focus:outline-none focus:border-slate-400 disabled:opacity-50 disabled:bg-[#090b0f]',
+                'w-full bg-[#0b0d12] text-white text-base leading-snug rounded-lg border border-[#232836] transition-colors placeholder:text-slate-500 focus:outline-none focus:border-slate-400 disabled:opacity-50 disabled:bg-[#090b0f]',
                 activeLeftIcon ? 'pl-10 pr-3.5 py-2.5' : 'px-3.5 py-2.5',
                 rightIcon ? 'pr-10' : '',
                 error && 'border-rose-500/60 focus:border-rose-500',
