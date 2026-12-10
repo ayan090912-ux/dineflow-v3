@@ -1385,6 +1385,7 @@ export function restoreDemoEnvironment() {
     originalFetch = null;
   }
   if (typeof window !== 'undefined') {
+    sessionStorage.removeItem('dinely_demo_token');
     const prevOwner = sessionStorage.getItem('dinely_demo_prev_owner_token');
     if (prevOwner !== null) {
       if (prevOwner) sessionStorage.setItem('dinely_owner_token', prevOwner);
@@ -1398,4 +1399,13 @@ export function restoreDemoEnvironment() {
       sessionStorage.removeItem('dinely_demo_prev_staff_token');
     }
   }
+  if ((api.currentUsersByScope.OWNER as any)?.email === 'demo@dinely.food') {
+    delete api.currentUsersByScope.OWNER;
+    api.restoreSession('OWNER');
+  }
+  if ((api.currentUsersByScope.STAFF as any)?.email === 'demo@dinely.food') {
+    delete api.currentUsersByScope.STAFF;
+    api.restoreSession('STAFF');
+  }
+  api.restaurants = api.restaurants.filter((r) => !String(r.id || '').startsWith('demo-'));
 }

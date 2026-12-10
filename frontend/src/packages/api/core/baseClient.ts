@@ -540,11 +540,15 @@ export class BaseApiClient {
     let token: string | null = null;
     if (this.isDemoSandbox()) {
       token =
+        sessionStorage.getItem('dinely_demo_token') ||
         sessionStorage.getItem('dinely_owner_token') ||
         sessionStorage.getItem('dinely_staff_token') ||
         'demo-owner-token';
-    } else if (typeof window !== 'undefined' && window.location.pathname.startsWith('/demo') && sessionStorage.getItem('dinely_owner_token')) {
-      token = sessionStorage.getItem('dinely_owner_token');
+    } else if (typeof window !== 'undefined' && window.location.pathname.startsWith('/demo')) {
+      token =
+        sessionStorage.getItem('dinely_demo_token') ||
+        sessionStorage.getItem('dinely_owner_token') ||
+        null;
     } else if (targetScope === 'ADMIN') {
       await ensureFirebaseAuthReady();
       token = await getValidFirebaseIdToken(false);
@@ -934,9 +938,14 @@ export class BaseApiClient {
     }
 
     if (targetScope === 'OWNER') {
+      const isOnDemo = typeof window !== 'undefined' && window.location.pathname.startsWith('/demo');
+      if (!isOnDemo && (this.currentUsersByScope['OWNER']?.email === 'demo@dinely.food' || this.currentUsersByScope['OWNER']?.id === 'demo-owner-1')) {
+        delete this.currentUsersByScope['OWNER'];
+      }
       const ownerUser = this.currentUsersByScope['OWNER'] || this.restoreSession('OWNER');
       if (
         ownerUser &&
+        (isOnDemo || (ownerUser.email !== 'demo@dinely.food' && ownerUser.id !== 'demo-owner-1')) &&
         (ownerUser as any).scope !== 'STAFF' &&
         (ownerUser.role === 'RESTAURANT_OWNER' || ownerUser.role === 'OWNER' || ownerUser.role === 'MANAGER' || ownerUser.role === 'ADMIN')
       ) {

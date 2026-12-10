@@ -205,8 +205,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
         if (typeof window !== 'undefined') {
           (window as any).__DINELY_DEMO_MOCK__ = false;
           if (data.demoToken) {
-            sessionStorage.setItem('dinely_owner_token', data.demoToken);
-            sessionStorage.setItem('dinely_staff_token', data.demoToken);
+            sessionStorage.setItem('dinely_demo_token', data.demoToken);
           }
         }
         const rest: Restaurant = data.restaurant;
