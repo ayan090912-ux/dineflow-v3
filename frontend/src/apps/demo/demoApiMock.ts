@@ -1399,11 +1399,13 @@ export function restoreDemoEnvironment() {
       sessionStorage.removeItem('dinely_demo_prev_staff_token');
     }
   }
-  if ((api.currentUsersByScope.OWNER as any)?.email === 'demo@dinely.food') {
+  const isDemoUser = (u: any) =>
+    Boolean(u && (String(u.id || '').startsWith('demo-owner-') || (typeof u.email === 'string' && u.email.endsWith('@dinely.food') && u.email.startsWith('demo'))));
+  if (isDemoUser(api.currentUsersByScope.OWNER)) {
     delete api.currentUsersByScope.OWNER;
     api.restoreSession('OWNER');
   }
-  if ((api.currentUsersByScope.STAFF as any)?.email === 'demo@dinely.food') {
+  if (isDemoUser(api.currentUsersByScope.STAFF)) {
     delete api.currentUsersByScope.STAFF;
     api.restoreSession('STAFF');
   }

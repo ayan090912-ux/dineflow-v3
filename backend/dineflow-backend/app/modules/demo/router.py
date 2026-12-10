@@ -80,6 +80,7 @@ async def broadcast_demo_reset(restaurant_id: str, reset_at: datetime):
 async def bootstrap_demo(
     preset: Optional[str] = Query("RESTAURANT"),
     session: Optional[str] = Query(None, max_length=32),
+    guest_name: Optional[str] = Query(None, max_length=40),
     db: AsyncSession = Depends(get_db),
 ):
     norm_preset = normalize_preset(preset)
@@ -89,14 +90,16 @@ async def bootstrap_demo(
         await broadcast_demo_reset(rest.id, reset_at)
     next_reset_at = reset_at + timedelta(seconds=DEMO_RESET_INTERVAL_SECONDS)
     now = datetime.now(timezone.utc)
+    clean_guest = " ".join((guest_name or "").strip().split())[:32]
+    owner_label = f"{clean_guest} (Demo)" if clean_guest else "Guest Owner (Demo)"
     return {
         "restaurant": _serialize_demo_restaurant(rest, reset_at),
         "demoSessionId": norm_session,
         "demoToken": issue_demo_token(rest.id),
         "demoOwnerUser": {
-            "id": "demo-owner-1",
-            "name": "Ayan Amity (Demo)",
-            "email": "demo@dinely.food",
+            "id": f"demo-owner-{norm_session}",
+            "name": owner_label,
+            "email": f"demo+{norm_session}@dinely.food",
             "role": "OWNER",
             "restaurantId": rest.id,
             "scope": "OWNER",

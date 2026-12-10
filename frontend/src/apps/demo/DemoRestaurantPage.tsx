@@ -13,6 +13,8 @@ import {
   Truck,
   Users,
   Wine,
+  LogOut,
+  UserCheck,
 } from 'lucide-react';
 import { DinelyLogo } from '../../packages/ui';
 import { api } from '../../packages/api/client';
@@ -106,6 +108,15 @@ const VENUE_OPTIONS: Array<{
 ];
 
 const DEMO_SESSION_STORAGE_KEY = 'dinely_demo_session_id';
+const DEMO_GUEST_NAME_KEY = 'dinely_demo_guest_name';
+
+function generateFreshDemoSessionId(): string {
+  return (
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 8)
+      : Math.random().toString(36).slice(2, 10)
+  ).toLowerCase();
+}
 
 function resolveDemoSessionId(urlSession?: string | null): string {
   const clean = (val?: string | null) => (val || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
@@ -113,23 +124,19 @@ function resolveDemoSessionId(urlSession?: string | null): string {
   if (fromUrl.length >= 4) {
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem(DEMO_SESSION_STORAGE_KEY, fromUrl);
+        sessionStorage.setItem(DEMO_SESSION_STORAGE_KEY, fromUrl);
       } catch {}
     }
     return fromUrl;
   }
   if (typeof window !== 'undefined') {
     try {
-      const stored = clean(localStorage.getItem(DEMO_SESSION_STORAGE_KEY));
+      const stored = clean(sessionStorage.getItem(DEMO_SESSION_STORAGE_KEY));
       if (stored.length >= 4) return stored;
     } catch {}
-    const generated = (
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID().replace(/-/g, '').slice(0, 8)
-        : Math.random().toString(36).slice(2, 10)
-    ).toLowerCase();
+    const generated = generateFreshDemoSessionId();
     try {
-      localStorage.setItem(DEMO_SESSION_STORAGE_KEY, generated);
+      sessionStorage.setItem(DEMO_SESSION_STORAGE_KEY, generated);
     } catch {}
     return generated;
   }
@@ -173,7 +180,15 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     };
   }
 
-  const demoSessionId = initialParams.current.sessionId;
+  const [demoSessionId, setDemoSessionId] = useState<string>(initialParams.current.sessionId);
+  const [demoGuestName, setDemoGuestName] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return sessionStorage.getItem(DEMO_GUEST_NAME_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
 
   const [selectedPreset, setSelectedPreset] = useState<DemoPresetType | null>(
     initialParams.current.preset
@@ -194,7 +209,8 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
   const bootstrapBackendDemo = useCallback(async (preset: DemoPresetType, forceReset = false): Promise<Restaurant> => {
     try {
       const apiBase = getApiBaseUrl();
-      const qs = `preset=${encodeURIComponent(preset)}&session=${encodeURIComponent(demoSessionId)}`;
+      const guestQs = demoGuestName.trim() ? `&guest_name=${encodeURIComponent(demoGuestName.trim())}` : '';
+      const qs = `preset=${encodeURIComponent(preset)}&session=${encodeURIComponent(demoSessionId)}${guestQs}`;
       const endpoint = forceReset
         ? `${apiBase}/demo/reset?${qs}`
         : `${apiBase}/demo/bootstrap?${qs}`;
@@ -233,7 +249,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     setDemoNextResetAt(Date.now() + 600 * 1000);
     setRemainingSeconds(600);
     return localRest;
-  }, [demoSessionId]);
+  }, [demoSessionId, demoGuestName]);
 
   useEffect(() => {
     if (!initialParams.current.preset) return;
@@ -354,6 +370,24 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
     setActiveView('owner');
   }, [syncDemoUrl]);
 
+  const handleDemoLogout = useCallback(() => {
+    restoreDemoEnvironment();
+    const freshId = generateFreshDemoSessionId();
+    if (typeof window !== 'undefined') {
+      try {
+        sessionStorage.removeItem('dinely_demo_token');
+        sessionStorage.setItem(DEMO_SESSION_STORAGE_KEY, freshId);
+      } catch {}
+    }
+    setDemoSessionId(freshId);
+    syncDemoUrl(null, 'owner');
+    setSelectedPreset(null);
+    setDemoRestaurant(null);
+    setActiveView('owner');
+    setResetNotice('Logged out of demo session. Ready for a fresh sandbox.');
+    setTimeout(() => setResetNotice(null), 4000);
+  }, [syncDemoUrl]);
+
   // Keep demo state synced across browser tabs (e.g. scanning QR in a new tab)
   useEffect(() => {
     if (!selectedPreset) return;
@@ -461,9 +495,49 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
               Experience Dinely OS live
             </h1>
             <p className="text-[15px] sm:text-base text-white/60 leading-relaxed">
-              Launch a full replica of our operating system. Edit menus, create QR tables, and
-              place test orders straight to Kitchen &amp; Waiter terminals.
+              Launch your own private replica of our operating system. Edit menus, create QR tables, and
+              place test orders straight to Kitchen &amp; Waiter terminals without affecting anyone else.
             </p>
+
+            {/* Demo Sandbox Login / Session Card */}
+            <div className="mt-7 max-w-md mx-auto rounded-2xl border border-white/[0.1] bg-white/[0.03] backdrop-blur-xl p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div className="flex items-center gap-2 flex-1 px-2.5 py-1.5 rounded-xl bg-black/30 border border-white/[0.06]">
+                <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
+                <input
+                  type="text"
+                  maxLength={32}
+                  value={demoGuestName}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setDemoGuestName(val);
+                    try {
+                      sessionStorage.setItem(DEMO_GUEST_NAME_KEY, val);
+                    } catch {}
+                  }}
+                  placeholder="Your name (optional demo login)"
+                  className="w-full bg-transparent text-xs text-white placeholder:text-white/40 focus:outline-none"
+                />
+              </div>
+              <div className="flex items-center justify-between sm:justify-end gap-2 px-1">
+                <span className="text-[11px] font-mono text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full whitespace-nowrap">
+                  Sandbox #{demoSessionId}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const freshId = generateFreshDemoSessionId();
+                    try {
+                      sessionStorage.setItem(DEMO_SESSION_STORAGE_KEY, freshId);
+                    } catch {}
+                    setDemoSessionId(freshId);
+                  }}
+                  title="Start a brand-new isolated demo session"
+                  className="text-[11px] font-medium text-white/65 hover:text-white px-2 py-1 rounded-lg hover:bg-white/[0.08] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  New Session
+                </button>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -548,7 +622,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
           {activeView === 'owner' && selectedPreset === 'RESTAURANT' && (
             <RestaurantApp
               activeRestaurant={demoRestaurant}
-              onLogout={handleSwitchVenue}
+              onLogout={handleDemoLogout}
               onNavigate={handleInternalNavigate}
             />
           )}
@@ -556,7 +630,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
           {activeView === 'owner' && selectedPreset === 'FOOD_CART' && (
             <CartApp
               business={demoRestaurant}
-              onLogout={handleSwitchVenue}
+              onLogout={handleDemoLogout}
               onNavigate={handleInternalNavigate}
             />
           )}
@@ -564,7 +638,7 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
           {activeView === 'owner' && selectedPreset === 'BAR' && (
             <BarApp
               business={demoRestaurant}
-              onLogout={handleSwitchVenue}
+              onLogout={handleDemoLogout}
               onNavigate={handleInternalNavigate}
             />
           )}
@@ -611,6 +685,15 @@ export const DemoRestaurantPage: React.FC<DemoRestaurantPageProps> = ({
               className="ml-0.5 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[10px] sm:text-[11px] font-semibold transition-colors cursor-pointer"
             >
               Reset
+            </button>
+            <button
+              type="button"
+              onClick={handleDemoLogout}
+              title="Log out of this demo sandbox and start fresh"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-rose-200 text-[10px] sm:text-[11px] font-semibold transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3 h-3" />
+              <span className="hidden sm:inline">Log Out</span>
             </button>
           </div>
           <a

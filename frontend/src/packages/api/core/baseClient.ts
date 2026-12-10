@@ -939,13 +939,15 @@ export class BaseApiClient {
 
     if (targetScope === 'OWNER') {
       const isOnDemo = typeof window !== 'undefined' && window.location.pathname.startsWith('/demo');
-      if (!isOnDemo && (this.currentUsersByScope['OWNER']?.email === 'demo@dinely.food' || this.currentUsersByScope['OWNER']?.id === 'demo-owner-1')) {
+      const isDemoUserObj = (u: any) =>
+        Boolean(u && (String(u.id || '').startsWith('demo-owner-') || (typeof u.email === 'string' && u.email.endsWith('@dinely.food') && u.email.startsWith('demo'))));
+      if (!isOnDemo && isDemoUserObj(this.currentUsersByScope['OWNER'])) {
         delete this.currentUsersByScope['OWNER'];
       }
       const ownerUser = this.currentUsersByScope['OWNER'] || this.restoreSession('OWNER');
       if (
         ownerUser &&
-        (isOnDemo || (ownerUser.email !== 'demo@dinely.food' && ownerUser.id !== 'demo-owner-1')) &&
+        (isOnDemo || !isDemoUserObj(ownerUser)) &&
         (ownerUser as any).scope !== 'STAFF' &&
         (ownerUser.role === 'RESTAURANT_OWNER' || ownerUser.role === 'OWNER' || ownerUser.role === 'MANAGER' || ownerUser.role === 'ADMIN')
       ) {
