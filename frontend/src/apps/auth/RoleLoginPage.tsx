@@ -18,6 +18,7 @@ import {
   Sparkles,
   Truck,
 } from 'lucide-react';
+import { AppDownloadCard } from '../../components/AppDownloadCard';
 import { DinelyLogo } from '../../packages/ui';
 import { api } from '../../packages/api/client';
 import { signInPlatformAdminWithGoogle } from '../../packages/auth/firebase';
@@ -556,7 +557,8 @@ export const RoleLoginPage: React.FC<RoleLoginPageProps> = ({
               </p>
             ) : (
               <div className="space-y-2">
-                <p className="text-[12px] text-white/45">
+                {portal === 'staff' && <AppDownloadCard variant="staff" />}
+                <p className="text-[12px] text-white/45 pt-1">
                   Staff account credentials created by your restaurant owner.
                 </p>
                 <div>

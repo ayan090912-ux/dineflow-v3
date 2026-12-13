@@ -13,6 +13,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { api } from '../../packages/api/client';
+import { AppDownloadCard } from '../../components/AppDownloadCard';
 import {
   signInWithGoogle,
   handleGoogleRedirectResult,
@@ -738,15 +739,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               )}
 
               {mode === 'login' && (
-                <div className="mt-4 pt-3 border-t border-white/[0.06]">
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('/staff/login')}
-                    className="text-[12.5px] text-emerald-400/90 hover:text-emerald-300 transition-colors bg-transparent border-none cursor-pointer"
-                  >
-                    Restaurant staff member? Sign in to Staff Portal &rarr;
-                  </button>
-                </div>
+                <>
+                  <AppDownloadCard variant="owner" />
+                  <div className="mt-4 pt-3 border-t border-white/[0.06]">
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('/staff/login')}
+                      className="text-[12.5px] text-emerald-400/90 hover:text-emerald-300 transition-colors bg-transparent border-none cursor-pointer"
+                    >
+                      Restaurant staff member? Sign in to Staff Portal &rarr;
+                    </button>
+                  </div>
+                </>
               )}
             </div>
           )}

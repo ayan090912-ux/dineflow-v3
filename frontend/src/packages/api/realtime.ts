@@ -135,6 +135,16 @@ function getWebSocketUrl(restaurantId: string, role: string = 'CUSTOMER', tableS
   const channelQuery = `&channel=${encodeURIComponent(canonicalChannel)}`;
 
   if (typeof window !== 'undefined') {
+    const cap = (window as any).Capacitor;
+    const isNative = Boolean(
+      cap?.isNativePlatform?.() ||
+        window.location.protocol === 'capacitor:' ||
+        Boolean(import.meta.env?.VITE_MOBILE_APP_TARGET)
+    );
+    if (isNative) {
+      const baseWs = (import.meta.env?.VITE_WS_URL || 'wss://dinely.food/api/v1/ws').trim().replace(/^ws:\/\//, 'wss://');
+      return `${baseWs}?restaurant_id=${encodeURIComponent(cleanRest)}&role=${encodeURIComponent(cleanRole)}${channelQuery}${tableSessionId ? `&table_session_id=${encodeURIComponent(tableSessionId)}` : ''}${tokenQuery}`;
+    }
     const loc = window.location;
     wsProto = loc.protocol === 'https:' ? 'wss:' : 'ws:';
     const h = loc.hostname;

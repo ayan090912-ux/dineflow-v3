@@ -12,8 +12,22 @@ import { formatStandardTableNumber } from '../../utils/tableUtils';
 
 export const delay = (_ms = 0) => Promise.resolve();
 
+export function isCapacitorNative(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as any).Capacitor;
+  return Boolean(
+    cap?.isNativePlatform?.() ||
+      window.location.protocol === 'capacitor:' ||
+      Boolean(import.meta.env?.VITE_MOBILE_APP_TARGET)
+  );
+}
+
 export function getProductionOrigin(): string {
   if (typeof window === 'undefined') return 'https://dinely.food';
+  if (isCapacitorNative()) {
+    const envDomain = (import.meta.env.VITE_PUBLIC_DOMAIN || import.meta.env.VITE_PRODUCTION_DOMAIN || 'dinely.food').trim();
+    return `https://${envDomain.replace(/^https?:\/\//, '')}`;
+  }
   const host = window.location.hostname;
   const port = window.location.port ? `:${window.location.port}` : '';
   const protocol = window.location.protocol;
@@ -112,6 +126,13 @@ export function getApiBaseUrl(): string {
   }
 
   if (typeof window !== 'undefined' && typeof window.document !== 'undefined') {
+    if (isCapacitorNative()) {
+      const envUrl = (import.meta.env?.VITE_API_BASE_URL || 'https://dinely.food/api/v1').trim();
+      if (envUrl && !envUrl.includes('onrender.com')) {
+        return envUrl.replace(/^http:\/\//, 'https://');
+      }
+      return 'https://dinely.food/api/v1';
+    }
     const host = window.location.hostname;
     const isDevHost =
       host === 'localhost' ||

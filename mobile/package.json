@@ -1,0 +1,28 @@
+{
+  "name": "dinely-mobile-apps",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "description": "Dinely Owner & Dinely Staff native Android applications (Capacitor, bundled frontend)",
+  "scripts": {
+    "build:owner:android": "bash scripts/build-apps.sh owner",
+    "build:staff:android": "bash scripts/build-apps.sh staff",
+    "build:all": "bash scripts/build-apps.sh owner && bash scripts/build-apps.sh staff"
+  },
+  "dependencies": {
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/keyboard": "^6.0.3",
+    "@capacitor/local-notifications": "^6.1.2",
+    "@capacitor/network": "^6.0.3",
+    "@capacitor/preferences": "^6.0.3",
+    "@capacitor/splash-screen": "^6.0.2",
+    "@capacitor/status-bar": "^6.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2"
+  }
+}

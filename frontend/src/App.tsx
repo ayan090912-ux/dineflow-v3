@@ -9,6 +9,7 @@ import { navigate, getCleanPath, NavigationProvider } from './packages/router';
 import { firebaseAuth, signOutFirebase, authStateMachine, type AuthState, type AuthErrorDetails } from './packages/auth/firebase';
 import { getTenantFromHostname, resolveTenantAppFromPath, getTenantUrl, getSharedTenantCookie, setSharedTenantCookie } from './packages/utils/tenantResolver';
 import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+import { initMobileNativeRuntime, purgeMobileSessionStorage } from './mobile/nativeRuntime';
 
 // Lazy-loaded route bundles for optimal bundle size and instantaneous initial load
 const LandingWebsite = lazy(() => import('./apps/landing/LandingWebsite').then(m => ({ default: m.LandingWebsite })));
@@ -355,6 +356,10 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
+    initMobileNativeRuntime((path) => navigateTo(path, { replace: true }));
+  }, [navigateTo]);
+
+  useEffect(() => {
     window.addEventListener('popstate', syncLocation);
     window.addEventListener('dinely_navigate', syncLocation);
     window.addEventListener('hashchange', syncLocation);
@@ -658,6 +663,7 @@ function AppContent() {
       await signOutFirebase();
     } catch (_) {}
     api.clearAllAuthSessions();
+    await purgeMobileSessionStorage();
     setCurrentUser(null);
     setCurrentRestaurant(null);
     navigateTo(redirectLoginPath);

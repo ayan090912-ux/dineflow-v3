@@ -403,4 +403,15 @@
   }
 }
 
+/* Native Mobile (Capacitor) Safe-Area & Touch Handling */
+html.dinely-native-mobile body {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+
 

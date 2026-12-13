@@ -54,3 +54,13 @@ ssm_cmd.json
 !scripts/verify_prod_hookah.py
 !scripts/verify_terminals_local.mjs
 Awwwards-mcp/
+
+# Mobile builds & signing keys (never commit signing credentials)
+*.keystore
+*.jks
+*.p12
+mobile/node_modules/
+mobile/dist/
+mobile/apps/*/www/
+mobile/apps/*/android/
+frontend/public/downloads/*.apk
