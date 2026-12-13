@@ -4,7 +4,7 @@
   "webDir": "www",
   "server": {
     "androidScheme": "https",
-    "allowNavigation": ["dinely.food", "*.dinely.food", "*.firebaseapp.com", "accounts.google.com"]
+    "allowNavigation": ["dinely.food", "*.dinely.food"]
   },
   "plugins": {
     "StatusBar": {

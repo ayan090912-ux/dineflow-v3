@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../packages/api/client';
 import { AppDownloadCard } from '../../components/AppDownloadCard';
+import { isNativeMobileApp } from '../../mobile/nativeRuntime';
 import {
   signInWithGoogle,
   handleGoogleRedirectResult,
@@ -123,8 +124,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     let isMounted = true;
 
     const checkSession = async () => {
-      // If the user explicitly requested registration or switching accounts, do not auto-redirect
+      // If opened from Android APK for Google OAuth handoff, remember across OAuth redirect
       const search = typeof window !== 'undefined' ? window.location.search : '';
+      if (search.includes('mobile_handoff=1') && typeof window?.sessionStorage?.setItem === 'function') {
+        window.sessionStorage.setItem('dinely_mobile_handoff', '1');
+      }
+
+      // If the user explicitly requested registration or switching accounts, do not auto-redirect
       if (initialMode === 'register' || search.includes('switch=true') || search.includes('logout=true')) {
         if (isMounted) setIsRestoringSession(false);
         return;
@@ -147,6 +153,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             onLoginSuccess(res);
           }
 
+          if (!isNativeMobileApp() && window.sessionStorage?.getItem('dinely_mobile_handoff') === '1') {
+            window.sessionStorage.removeItem('dinely_mobile_handoff');
+            const token = res?.tokens?.accessToken || localStorage.getItem('dinely_auth_token') || '';
+            if (token) {
+              window.location.href = `dinely://owner/auth-callback?auth_token=${encodeURIComponent(token)}`;
+              return;
+            }
+          }
+
           await routeUserAfterAuth(redirectUser.email, redirectUser.uid);
           return;
         }
@@ -167,6 +182,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
       // Only auto-route if an explicit active Dinely owner session is currently valid
       if (currentUser?.email && isMounted) {
+        if (!isNativeMobileApp() && window.sessionStorage?.getItem('dinely_mobile_handoff') === '1') {
+          window.sessionStorage.removeItem('dinely_mobile_handoff');
+          const token = localStorage.getItem('dinely_auth_token') || sessionStorage.getItem('dinely_auth_token') || '';
+          if (token) {
+            window.location.href = `dinely://owner/auth-callback?auth_token=${encodeURIComponent(token)}`;
+            return;
+          }
+        }
         const activeEmail = currentUser.email.toLowerCase();
         const activeUid = currentUser.id || '';
         await routeUserAfterAuth(activeEmail, activeUid);
@@ -185,10 +208,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     };
   }, [initialMode]);
 
-  // 1. Google Authentication Flow (Adaptive Mobile Redirect / Desktop Popup)
+  // 1. Google Authentication Flow (Adaptive Native Handoff / Mobile Redirect / Desktop Popup)
   const handleGoogleAuth = async () => {
     setErrorMessage('');
     setSuccessMessage('');
+
+    if (isNativeMobileApp()) {
+      window.open('https://dinely.food/owner/login?mobile_handoff=1', '_system');
+      setSuccessMessage('Continue Google Sign-In in your browser — you will return to Dinely Owner automatically.');
+      return;
+    }
+
     setIsGoogleLoading(true);
 
     try {

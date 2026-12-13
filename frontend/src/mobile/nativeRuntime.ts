@@ -135,6 +135,16 @@ export function initMobileNativeRuntime(onNavigate: (path: string) => void): voi
   appPlugin?.addListener?.('appUrlOpen', ({ url }: { url: string }) => {
     const check = isTrustedDeepLink(url);
     if (check.valid) {
+      try {
+        const parsed = new URL(url);
+        const token = parsed.searchParams.get('auth_token');
+        if (token) {
+          localStorage.setItem('dinely_auth_token', token);
+          sessionStorage.setItem('dinely_auth_token', token);
+          window.location.replace(`/owner/login?auth_token=${encodeURIComponent(token)}`);
+          return;
+        }
+      } catch {}
       onNavigate(check.path);
     }
   });

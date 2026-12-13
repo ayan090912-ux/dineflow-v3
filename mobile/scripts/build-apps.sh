@@ -55,7 +55,7 @@ fi
 npx cap sync android
 bash "$SCRIPT_DIR/setup-icons.sh" "$APP_DIR"
 
-# Harden AndroidManifest.xml (HTTPS only, no backup)
+# Harden AndroidManifest.xml (HTTPS only, no backup, dinely:// deep link)
 MANIFEST="$APP_DIR/android/app/src/main/AndroidManifest.xml"
 if [[ -f "$MANIFEST" ]]; then
   python3 -c '
@@ -66,6 +66,14 @@ if "android:allowBackup" not in s:
     s = s.replace("<application", "<application\n        android:allowBackup=\"false\"\n        android:usesCleartextTraffic=\"false\"")
 else:
     s = re.sub(r"android:allowBackup=\"[^\"]*\"", "android:allowBackup=\"false\"", s)
+if "android:scheme=\"dinely\"" not in s:
+    deeplink = """            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="dinely" />
+            </intent-filter>"""
+    s = s.replace("</activity>", deeplink + "\n        </activity>", 1)
 open(p, "w").write(s)
 ' "$MANIFEST"
 fi
