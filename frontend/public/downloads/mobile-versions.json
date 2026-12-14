@@ -1,14 +1,14 @@
 {
   "owner": {
-    "version": "1.0.1",
-    "versionCode": 2,
+    "version": "1.0.2",
+    "versionCode": 3,
     "apkUrl": "https://dinely.food/downloads/dinely-owner.apk",
-    "sha256": "e45fffbc00ef2c64707eef20773bc986a3891597114e8ab68b2442b82380fb59"
+    "sha256": "3b4e2e0075b65da1419160323defb7d9ed3fa6208fc18213b44839f252df5a31"
   },
   "staff": {
-    "version": "1.0.1",
-    "versionCode": 2,
+    "version": "1.0.2",
+    "versionCode": 3,
     "apkUrl": "https://dinely.food/downloads/dinely-staff.apk",
-    "sha256": "c27f2e41f52a6d8f83cd287efe727e54356c925d5d4c866781e01a3ddcbe8534"
+    "sha256": "3b81d2fbb0747ab59f1feeb43a7931cd178ad3e6f10a14d87fcfe2c0f99de095"
   }
 }

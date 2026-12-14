@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../packages/api/client';
 import { AppDownloadCard } from '../../components/AppDownloadCard';
-import { isNativeMobileApp } from '../../mobile/nativeRuntime';
+import { isNativeMobileApp, openExternalBrowser } from '../../mobile/nativeRuntime';
 import {
   signInWithGoogle,
   handleGoogleRedirectResult,
@@ -214,7 +214,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setSuccessMessage('');
 
     if (isNativeMobileApp()) {
-      window.open('https://dinely.food/owner/login?mobile_handoff=1', '_system');
+      openExternalBrowser('https://dinely.food/owner/login?mobile_handoff=1').catch(() => {});
       setSuccessMessage('Continue Google Sign-In in your browser — you will return to Dinely Owner automatically.');
       return;
     }
@@ -241,6 +241,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
       if (onLoginSuccess) {
         onLoginSuccess(res);
+      }
+
+      if (!isNativeMobileApp() && window.sessionStorage?.getItem('dinely_mobile_handoff') === '1') {
+        window.sessionStorage.removeItem('dinely_mobile_handoff');
+        const token = res?.tokens?.accessToken || localStorage.getItem('dinely_auth_token') || '';
+        if (token) {
+          window.location.href = `dinely://owner/auth-callback?auth_token=${encodeURIComponent(token)}`;
+          return;
+        }
       }
 
       await routeUserAfterAuth(googleUser.email, googleUser.uid);

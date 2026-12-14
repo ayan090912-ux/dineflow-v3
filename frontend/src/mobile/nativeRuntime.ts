@@ -18,6 +18,15 @@ export function isNativeMobileApp(): boolean {
   return Boolean(cap?.isNativePlatform?.());
 }
 
+export async function openExternalBrowser(url: string): Promise<void> {
+  const browser = getPlugin('Browser');
+  if (browser?.open) {
+    await browser.open({ url, presentationStyle: 'popover' });
+    return;
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 const ALLOWED_DEEP_LINK_HOSTS = new Set(['dinely.food', 'www.dinely.food']);
 
 export function isTrustedDeepLink(rawUrl: string): { valid: boolean; path: string } {
@@ -135,6 +144,7 @@ export function initMobileNativeRuntime(onNavigate: (path: string) => void): voi
   appPlugin?.addListener?.('appUrlOpen', ({ url }: { url: string }) => {
     const check = isTrustedDeepLink(url);
     if (check.valid) {
+      getPlugin('Browser')?.close?.().catch(() => {});
       try {
         const parsed = new URL(url);
         const token = parsed.searchParams.get('auth_token');
